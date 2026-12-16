@@ -1,0 +1,11 @@
+*
+!Dockerfile
+!server.py
+!care.py
+!sync.py
+!backup.py
+!index.html
+!styles.css
+!illustration.png
+!bundle.js
+!NOTICE.txt

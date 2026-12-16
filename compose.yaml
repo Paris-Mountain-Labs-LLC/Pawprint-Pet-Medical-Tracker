@@ -1,0 +1,17 @@
+services:
+  pawprint:
+    build: .
+    ports:
+      - "127.0.0.1:${PAW_PORT:-8082}:8080"
+    environment:
+      TZ: ${TZ:-America/New_York}
+      DEMO: ${DEMO:-0}
+    env_file:
+      - path: ./private.env
+        required: false
+    volumes:
+      - records:/data
+    restart: unless-stopped
+volumes:
+  records:
+    name: "${COMPOSE_PROJECT_NAME}_records_${DEMO:-0}"
