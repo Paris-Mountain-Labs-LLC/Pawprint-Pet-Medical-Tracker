@@ -348,6 +348,7 @@ def get_data():
             visits.append(item)
         return care.project({
             "demo": DEMO,
+            "timeZone": os.getenv("TZ") or None,
             "log": [dict(r) for r in conn.execute("SELECT * FROM care_log ORDER BY id DESC")],
             "household": household,
             "pets": pets,
@@ -544,8 +545,12 @@ def put_data(path, payload):
             )
             conn.execute("UPDATE medications SET refill=? WHERE id=?", (payload.get("refill"),item_id))
         elif resource == "reminders":
-            conn.execute("UPDATE reminders SET repeat=?,snooze=NULL WHERE id=?", (care.repeat_value(payload),item_id))
             due = payload.get("due") or date.today().isoformat()
+            interval = care.repeat_value(payload)
+            conn.execute("""UPDATE reminders SET repeat=?,
+                         anchor_day=CASE WHEN due=? AND repeat=? THEN anchor_day END,
+                         snooze=CASE WHEN due=? THEN snooze END WHERE id=?""",
+                         (interval,due,interval,due,item_id))
             days = (date.fromisoformat(due) - date.today()).days
             conn.execute(
                 "UPDATE reminders SET pet_id = ?, kind = ?, title = ?, detail = ?, due = ?, status = ?, days = ? WHERE id = ?",

@@ -21,7 +21,7 @@
     const reminders = D.care.filter(c=>!c.snooze);
     const nextVisit = D.visits.filter(v => v.upcoming).sort((a, b) => a.date < b.date ? -1 : 1)[0];
     const nextDays = nextVisit ? U.daysUntil(nextVisit.date) : 0;
-    const today = new Date();
+    const today = new Date(D.today+'T00:00:00');
     const dateText = today.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
     const dueCount = reminders.filter(r => r.days <= 0).length;
     const vaccineCount = Object.values(D.vaccines || {}).reduce((total, rows) => total + rows.filter(v=>v.status!=="history").length, 0);
@@ -34,13 +34,13 @@
           background: 'linear-gradient(110deg,#FFF 60%, #FCEFE9)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 26px', gap: 20 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="pill sage" style={{ marginBottom: 10 }}>
-                <I name="check" size={13} /> {D.demo?'Demo household':dueCount?'Care due':'Nothing due today'}
+              <div className={'pill '+(dueCount?'coral':'sage')} style={{ marginBottom: 10 }}>
+                <I name={dueCount?'bell':'check'} size={13} /> {D.demo?'Demo household':dueCount?'Care due':'Nothing due today'}
               </div>
               <h2 style={{ fontSize: 27 }}>Hello, {D.household.name.split(' ')[0]}</h2>
               <p style={{ color: 'var(--ink2)', fontWeight: 500, fontSize: 14.5, marginTop: 6, maxWidth: 460 }}>
                 {dateText} · <b style={{ color: 'var(--coral-d)' }}>{dueCount} care item{dueCount === 1 ? '' : 's'}</b> {dueCount===1?'needs':'need'} your attention
-                {nextVisit ? <> and {petById(nextVisit.petId)?.name}'s {nextVisit.title.toLowerCase()} is in {nextDays} days.</> : <>.</>}
+                {nextVisit ? <> and {petById(nextVisit.petId)?.name}'s {nextVisit.title.toLowerCase()} is {nextDays===0?'today':nextDays===1?'tomorrow':'in '+nextDays+' days'}.</> : <>.</>}
               </p>
               <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
                 <button className="btn primary" onClick={() => openModal('record')}><I name="plus" size={16} /> Log a record</button>
@@ -88,7 +88,7 @@
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-                        <span className={'pill ' + (dueCount ? 'coral' : 'sage')}>{dueCount ? dueCount + ' due' : 'All clear'}</span>
+                        <span className={'pill ' + (dueCount ? 'coral' : 'sage')}>{dueCount ? dueCount + ' due' : 'Nothing due today'}</span>
                         <span className="pill gray">{p.weight==null?'No weight':p.weight+' '+p.weightUnit}</span>
                       </div>
                       <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '8px 10px 4px' }}>

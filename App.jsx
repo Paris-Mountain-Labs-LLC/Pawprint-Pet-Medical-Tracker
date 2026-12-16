@@ -48,9 +48,10 @@
     }
     const D = data;
     const pet = D.pets.find(p => p.id === petId);
-    const scheduleCount = (D.reminders || []).length + (D.visits || []).filter(v => v.upcoming).length;
+    const scheduleCount = (D.care || []).filter(c=>!c.snooze && c.days<=0).length;
 
     function applyData(next) {
+      setFailed(false);
       window.DATA = next;
       setData(next);
       if (!next.pets.find(p => p.id === petId) && next.pets[0]) setPetId(next.pets[0].id);
@@ -60,7 +61,8 @@
       try {
         const res = await fetch(API_BASE + '/api/data');
         if (!res.ok) throw new Error('Could not load pet data');
-        applyData(await res.json());
+        const next = await res.json();
+        if (!window.DATA || window.DATA === data) applyData(next);
       } catch { setFailed(true);
       } finally {
         setLoading(false);
@@ -100,7 +102,7 @@
           if (hit(d.name, d.kind, d.tag, p.name)) rows.push({ icon: 'doc', tone: 'blue', title: d.name, sub: `${p.name} · ${d.tag || 'Document'} · ${U.fmtDate(d.date)}`, action: () => go('pet', p.id, 'documents') });
         });
         (D.vaccines[p.id] || []).forEach(v => {
-          if (hit(v.name, v.type, v.by, p.name)) rows.push({ icon: 'syringe', tone: 'amber', title: v.name, sub: `${p.name} · due ${U.fmtDate(v.due)}`, action: () => go('pet', p.id, 'health') });
+          if (hit(v.name, v.type, v.by, p.name)) rows.push({ icon: 'syringe', tone: 'amber', title: v.name, sub: v.status==='history' ? `${p.name} · History · given ${U.fmtDate(v.given)}` : `${p.name} · ${U.relDue(v.due)}`, action: () => go('pet', p.id, 'health') });
         });
         (D.meds[p.id] || []).forEach(m => {
           if (hit(m.name, m.purpose, m.dose, m.freq, p.name)) rows.push({ icon: 'pill', tone: 'coral', title: m.name, sub: `${p.name} · ${m.purpose}`, action: () => go('pet', p.id, 'health') });
@@ -112,7 +114,7 @@
       });
       D.reminders.forEach(r => {
         const p = D.pets.find(p => p.id === r.petId);
-        if (hit(r.title, r.kind, r.detail, p && p.name)) rows.push({ icon: 'bell', tone: r.status === 'due' ? 'coral' : 'amber', title: r.title, sub: `${p ? p.name : 'Pet'} · ${U.relDue(r.due)}`, action: () => go('schedule') });
+        if (hit(r.title, r.kind, r.detail, p && p.name)) rows.push({ icon: 'bell', tone: ['due','overdue'].includes(r.status) ? 'coral' : 'amber', title: r.title, sub: `${p ? p.name : 'Pet'} · ${r.status==='snoozed'?'Snoozed until '+U.fmtDate(r.snooze):U.relDue(r.due)}`, action: () => go('dashboard') });
       });
       D.vets.forEach(v => {
         if (hit(v.name, v.contact, v.role, v.phone, v.email, v.address)) rows.push({ icon: 'vet', tone: v.emergency ? 'coral' : 'sage', title: v.name, sub: `${v.role} · ${v.contact || v.phone || ''}`, action: () => go('vets') });
@@ -137,9 +139,26 @@
     }
 
     useEffect(()=>{
-      const timer=setInterval(()=>{if(data.today && data.today!==new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10) && !modal && document.visibilityState==='visible' && new Date().getHours()===0)refreshData()},60000);
-      return ()=>clearInterval(timer);
-    },[data.today,modal]);
+      if (!data.today || modal) return;
+      let checking=false;
+      async function checkDay(){
+        if (checking || busy.current || document.hidden) return;
+        const day=U.clockDay(data.timeZone);
+        if (!day || day!==data.today){
+          checking=true;
+          try { await refreshData(); } finally { checking=false; }
+        }
+      }
+      checkDay();
+      const timer=setInterval(checkDay,60000);
+      document.addEventListener('visibilitychange',checkDay);
+      window.addEventListener('focus',checkDay);
+      return ()=>{
+        clearInterval(timer);
+        document.removeEventListener('visibilitychange',checkDay);
+        window.removeEventListener('focus',checkDay);
+      };
+    },[data,modal]);
     if(failed)return <main className="card pad welcome">Unable to load records. <button className="btn ghost" onClick={()=>location.reload()}>Retry</button></main>;
     if(!loading && !D.pets.length)return <main className="card pad welcome">
       <h1>Welcome to Pawprint</h1><p>Set up your household and add your first pet. Everyone who can open this installation shares its records.</p>
@@ -193,7 +212,7 @@
             <div className="ttl"><h1>{title}</h1><div className="sub">{sub}</div></div>
             <div className="sp"></div>
             <label className="search"><I name="search" size={16} /> <input type="search" placeholder="Search records..." value={search} onChange={e => setSearch(e.target.value)} /></label>
-            <button className="iconbtn" title="Open schedule" onClick={() => go('schedule')}><I name="bell" size={19} /><span className="dot"></span></button>
+            <button className="iconbtn" title="Open schedule" onClick={() => go('schedule')}><I name="bell" size={19} />{scheduleCount>0 && <span className="dot"></span>}</button>
             <button className="btn primary" onClick={() => openModal('record')}><I name="plus" size={16} /> <span className="hide-sm">Log record</span></button>
           </header>
 
@@ -228,7 +247,7 @@
                 </div>
                 <div className="pethero-stats">
                   <div><span>Weight</span><b>{pet.weight} {pet.weightUnit}</b></div>
-                  <div><span>Vaccines</span><b>{(D.vaccines[pet.id] || []).length} tracked</b></div>
+                  <div><span>Vaccines</span><b>{(D.vaccines[pet.id] || []).filter(v=>v.status!=="history").length} tracked</b></div>
                   <div><span>Medications</span><b>{(D.meds[pet.id] || []).length} active</b></div>
                   <div><span>Microchip</span><b style={{ fontSize: 13 }}>{pet.microchip ? '•••• ' + String(pet.microchip).slice(-4) : 'Not recorded'}</b></div>
                 </div>

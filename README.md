@@ -45,7 +45,7 @@ Leave all integration fields absent for local-only use. Only configure your own 
 
 ## Backup and restore
 
-Pawprint takes one snapshot per day in /data/backups and retains 14 daily ZIPs. The first snapshot may predate records added that day. Copy backups off the host regularly. Each includes SQLite and linked uploads. The dashboard’s SQLite download alone excludes uploads. Login credentials and sync state are excluded. Backups are unencrypted.
+Pawprint checks for changes every 15 minutes, refreshes the current daily ZIP in /data/backups and keeps 14 days. To force a fresh snapshot before copying files, run `docker compose -p pawprint-test exec pawprint python backup.py`. Copy backups off the host regularly. Each includes SQLite and linked uploads. The dashboard’s SQLite download alone excludes uploads. Login credentials and sync state are excluded. Backups are unencrypted.
 
 ```sh
 docker compose -p pawprint-test cp pawprint:/data/backups ./backups

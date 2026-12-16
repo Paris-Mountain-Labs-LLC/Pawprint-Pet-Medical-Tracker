@@ -109,6 +109,46 @@ class Tests(unittest.TestCase):
             run()
             self.assertEqual(http.call_args_list[-2].args[-1],"DELETE")
 
+    def test_reminder_status_across_midnight(self):
+        d=self.demo()
+        old=d["reminders"][0]
+        today=date.today()
+        for offset, status in [(-1,"overdue"),(0,"due"),(30,"soon"),(31,"upcoming")]:
+            server.put_data("/api/reminders/"+old["id"],dict(old,due=str(today+timedelta(days=offset))))
+            item=server.get_data()["reminders"][0]
+            self.assertEqual((item["days"],item["status"]),(offset,status))
+        server.post_data("/api/care",dict(id=item["id"],due=item["due"],action="snooze"))
+        server.put_data("/api/reminders/"+item["id"],dict(item,title="Updated"))
+        self.assertEqual(server.get_data()["reminders"][0]["status"],"snoozed")
+
+    def test_month_end_does_not_drift(self):
+        self.demo()
+        with server.connect() as db:
+            db.execute("UPDATE reminders SET due='2027-01-31',repeat='monthly'")
+        for stamp,expected in [("2027-01-31","2027-02-28"),("2027-02-28","2027-03-31")]:
+            with server.connect() as db:
+                care.action(db,dict(action="complete",id="demo",due=stamp),date.fromisoformat(stamp))
+            self.assertEqual(server.get_data()["reminders"][0]["due"],expected)
+
+    def test_same_day_recovery(self):
+        archive=backup.snapshot(self.path)
+        server.post_data("/api/pets",{"name":"Scout"})
+        os.utime(archive,(1,1))
+        backup.snapshot(self.path)
+        target=self.path/"check"
+        backup.restore(archive,target)
+        with patch.object(server,"DB_PATH",target/backup.DB):
+            self.assertEqual(server.get_data()["pets"][0]["name"],"Scout")
+
+    def test_status_disregards_stale_flags(self):
+        self.demo()
+        with server.connect() as db:
+            db.execute("UPDATE vaccines SET due=?, status='current'",(str(date.today()),))
+            db.execute("UPDATE visits SET date=?, upcoming=1",(str(date.today()-timedelta(days=1)),))
+        data=server.get_data()
+        self.assertEqual(data["vaccines"]["miso"][0]["status"],"due")
+        self.assertFalse(data["visits"][0]["upcoming"])
+
     def test_access(self):
         handler=server.Handler.__new__(server.Handler)
         handler.headers={}

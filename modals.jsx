@@ -57,7 +57,7 @@
         {!pet && <Field label="Pet" full><Select name="petId" defaultValue={item ? item.petId : undefined}>{window.DATA.pets.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>}
         {pet && <input type="hidden" name="petId" value={item ? item.petId || pet.id : pet.id} />}
         <Row><Field label="Type"><Select name="type" defaultValue={item ? item.type : 'Wellness'}><option>Wellness</option><option>Vaccine</option><option>Lab</option><option>Illness</option><option>Dental</option><option>Surgery</option><option>Medication</option><option>Training</option><option>Pedigree</option><option>Registration</option></Select></Field>
-          <Field label="Date"><Input name="date" type="date" defaultValue={item ? item.date : new Date().toISOString().slice(0, 10)} /></Field></Row>
+          <Field label="Date"><Input name="date" type="date" defaultValue={item ? item.date : window.DATA.today} /></Field></Row>
         <Field label="Title" full><Input name="title" defaultValue={item ? item.title : ''} placeholder="e.g. Annual wellness exam" required /></Field>
         <Row><Field label="Vet / provider"><Input name="by" defaultValue={item ? item.by : ''} placeholder="Dr. Sarah Chen" /></Field>
           <Field label="Clinic"><Input name="place" defaultValue={item ? item.place : ''} placeholder="Clinic name" /></Field></Row>
@@ -74,7 +74,7 @@
         {pet && <input type="hidden" name="petId" value={item ? item.petId || pet.id : pet.id} />}
         <Row><Field label="Weight"><Input name="weight" type="number" step="0.1" defaultValue={item ? item.v : ''} placeholder="0.0" required /></Field>
           <Field label="Unit"><Select name="weightUnit"><option>kg</option><option>lb</option></Select></Field>
-          <Field label="Date"><Input name="date" type="date" defaultValue={item ? item.date : new Date().toISOString().slice(0, 10)} /></Field></Row>
+          <Field label="Date"><Input name="date" type="date" defaultValue={item ? item.date : window.DATA.today} /></Field></Row>
         <Field label="Note (optional)" full><Input name="note" defaultValue={item ? item.note : ''} placeholder="e.g. weighed at home" /></Field>
       </>
     );
@@ -161,7 +161,7 @@
           <Field label="Kind"><Select name="kind" defaultValue={item ? item.kind : 'vaccine'}><option value="vaccine">Vaccine</option><option value="med">Medication</option><option value="visit">Visit</option><option value="Wellness">Wellness</option><option value="Dental">Dental</option><option value="Training">Training</option><option value="Pedigree">Pedigree</option></Select></Field></Row>
         <Field label="Title" full><Input name="title" defaultValue={item ? item.title : ''} placeholder="Rabies booster due" required /></Field>
         <Field label="Details" full><Input name="detail" defaultValue={item ? item.detail : ''} placeholder="Clinic, dose, or follow-up notes" /></Field>
-        <Row><Field label="Due date"><Input name="due" type="date" defaultValue={item ? item.due : new Date().toISOString().slice(0, 10)} /></Field>
+        <Row><Field label="Due date"><Input name="due" type="date" defaultValue={item ? item.due : window.DATA.today} /></Field>
           <Field label="Repeat"><Select name="repeat" defaultValue={item?.repeat||'once'}>{['once','daily','weekly','monthly','yearly'].map(v=><option key={v}>{v}</option>)}</Select></Field></Row>
       </>
     );

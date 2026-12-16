@@ -3,7 +3,7 @@
   const I = window.Icon;
   window.PetTabs = window.PetTabs || {};
 
-  const statusPill = s => s==='history'?['gray','History']:s==='unknown'?['gray','No due date']:s === 'current' ? ['sage', 'Up to date'] : s === 'due-soon' ? ['amber', 'Due soon'] : ['coral', 'Overdue'];
+  const statusPill = s => s==='due'?['coral','Due today']:s==='history'?['gray','History']:s==='unknown'?['gray','No due date']:s === 'current' ? ['sage', 'Up to date'] : s === 'due-soon' ? ['amber', 'Due soon'] : ['coral', 'Overdue'];
 
   // ---------- HEALTH: vaccines + medications ----------
   window.PetTabs.health = function Health({ act, pet, openModal, removeItem }) {
@@ -57,14 +57,14 @@
                   <span className="muted">Next · <b style={{ color: m.next && m.next.includes('-') ? 'var(--coral-d)' : 'var(--ink)' }}>{m.next && m.next.includes('-') ? U.relDue(m.next) : (m.next || 'Not set')}</b></span>
                 </div>
                 <window.MedLog m={m} act={act}/>
-                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}> 
+                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                   <button className="btn ghost sm" type="button" onClick={() => openModal('medication', { ...m, petId: pet.id })} style={{ flex: 1, justifyContent: 'center' }}><I name="edit" size={14} /> Edit</button>
                   <button className="btn ghost sm" type="button" onClick={() => removeItem(`/api/medications/${m.id}`, `Delete "${m.name}"?`)} style={{ flex: 1, justifyContent: 'center' }}><I name="x" size={14} /> Delete</button>
                 </div>
               </div>
             ))}
-            {D.retired[pet.id]?.map(m=><div key={m.id} className="care-row">Retired · {m.name} <button className="btn ghost sm" onClick={()=>act({action:'resume',id:m.id})}>Resume</button></div>)}
-            {meds.length === 0 && <p className="muted" style={{ fontSize: 14 }}>No medications recorded.</p>}
+            {D.retired[pet.id]?.map(m=><div key={m.id} className="care-row">Retired · {m.name} · {m.dose} {m.freq} <button className="btn ghost sm" onClick={()=>act({action:'resume',id:m.id})}>Resume</button></div>)}
+            {meds.length === 0 && <p className="muted" style={{ fontSize: 14 }}>No active medications.</p>}
           </div>
         </div>
       </div>

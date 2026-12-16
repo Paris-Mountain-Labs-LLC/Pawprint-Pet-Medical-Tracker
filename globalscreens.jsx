@@ -8,7 +8,7 @@
     const D = window.DATA, U = window.U;
     const petById = id => D.pets.find(p => p.id === id);
     const [view, setView] = useState('upcoming');
-    const todayDate = new Date();
+    const todayDate = new Date(D.today+'T00:00:00');
     const year = todayDate.getFullYear(), month = todayDate.getMonth();
     const first = new Date(year, month, 1).getDay();
     const dim = new Date(year, month + 1, 0).getDate();
@@ -21,7 +21,7 @@
     D.visits.filter(v => v.date.startsWith(monthKey)).forEach(v => {
       const d = +v.date.slice(8); (ev[d] = ev[d] || []).push({ tone: U.kindOf(v.kind).tone, label: v.title });
     });
-    D.care.filter(r => !r.key.startsWith("visit-") && r.due.startsWith(monthKey)).forEach(r => {
+    D.care.filter(r => !r.snooze && !r.key.startsWith("visit-") && r.due.startsWith(monthKey)).forEach(r => {
       const d = +r.due.slice(8); (ev[d] = ev[d] || []).push({ tone: U.kindOf(r.kind).tone, label: r.title });
     });
     const today = todayDate.getDate();

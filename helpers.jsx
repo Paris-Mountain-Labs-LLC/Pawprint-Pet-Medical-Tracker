@@ -1,8 +1,15 @@
 // Shared helpers + small presentational atoms
 (function () {
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const TODAY = new Date();
-  TODAY.setHours(0, 0, 0, 0);
+  function clockDay(zone) {
+    const options = {year:'numeric', month:'2-digit', day:'2-digit'};
+    if (zone) options.timeZone = zone;
+    let pieces;
+    try { pieces = new Intl.DateTimeFormat('en-US',options).formatToParts(new Date()); }
+    catch { return null; }
+    const parts = Object.fromEntries(pieces.map(p=>[p.type,p.value]));
+    return [parts.year,parts.month,parts.day].join('-');
+  }
 
   function fmtDate(iso, opt = {}) {
     if (!iso) return "Not set";
@@ -13,16 +20,17 @@
     return opt.year === false ? `${m} ${day}` : `${m} ${day}, ${y}`;
   }
   function daysUntil(iso) {
-    const d = new Date(iso + 'T00:00:00');
-    return Math.round((d - TODAY) / 86400000);
+    const today = window.DATA?.today || clockDay();
+    return (Date.parse(iso) - Date.parse(today)) / 86400000;
   }
   function relDue(iso) {
     const n = daysUntil(iso);
+    if (!Number.isFinite(n)) return 'Date not set';
     if (n < 0) return `${Math.abs(n)}d overdue`;
     if (n === 0) return 'Today';
     if (n === 1) return 'Tomorrow';
     if (n <= 14) return `In ${n} days`;
-    return fmtDate(iso, { year: false });
+    return fmtDate(iso, { year: iso.slice(0,4)!==window.DATA.today.slice(0,4) });
   }
   // map a record/reminder kind -> { icon, tone }
   const KIND = {
@@ -51,7 +59,7 @@
         action, React.createElement(window.Icon, { name: 'chevron', size: 15 })));
   }
 
-  window.U = { fmtDate, daysUntil, relDue, kindOf, MON, TODAY };
+  window.U = { fmtDate, daysUntil, relDue, kindOf, MON, clockDay };
   window.Avatar = Avatar;
   window.CardHead = CardHead;
 })();

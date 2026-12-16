@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 def migrate(db):
     for table, fields in {
-        "reminders": {"repeat": "TEXT DEFAULT 'once'", "snooze": "TEXT", "completed": "TEXT"},
+        "reminders": {"repeat": "TEXT DEFAULT 'once'", "snooze": "TEXT", "completed": "TEXT", "anchor_day": "INTEGER"},
         "medications": {"active": "INTEGER DEFAULT 1", "refill": "TEXT"},
     }.items():
         existing = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
@@ -24,7 +24,7 @@ def repeat_value(payload):
     return value
 
 
-def advance(due, interval, today):
+def advance(due, interval, today, anchor_day=None):
     for n in range(1, 100000):
         if interval in ("daily", "weekly"):
             step = 1 if interval == "daily" else 7
@@ -32,7 +32,7 @@ def advance(due, interval, today):
         if interval not in ("monthly", "yearly"):
             raise ValueError("Unknown interval")
         year, month = divmod(due.year*12 + due.month-1 + n*(12 if interval == "yearly" else 1), 12)
-        candidate = date(year, month+1, min(due.day, calendar.monthrange(year, month+1)[1]))
+        candidate = date(year, month+1, min(anchor_day or due.day, calendar.monthrange(year, month+1)[1]))
         if candidate > today:
             return candidate
 
@@ -54,8 +54,11 @@ def action(db, payload, today):
         if row["repeat"] == "once":
             db.execute("UPDATE reminders SET completed=?,snooze=NULL WHERE id=?", (today.isoformat(), ident))
         else:
-            due = advance(date.fromisoformat(row["due"]), row["repeat"], today)
-            db.execute("UPDATE reminders SET due=?,snooze=NULL WHERE id=?", (due.isoformat(), ident))
+            original = date.fromisoformat(row["due"])
+            anchor = row["anchor_day"] or original.day
+            due = advance(original, row["repeat"], today, anchor)
+            db.execute("UPDATE reminders SET due=?,anchor_day=?,snooze=NULL WHERE id=?",
+                       (due.isoformat(), anchor, ident))
         title = row["title"]
     else:
         if kind in ("retire", "resume"):
@@ -93,15 +96,19 @@ def project(data, today):
     data["reminders"] = [r for r in data["reminders"] if not r["completed"]]
     for r in data["reminders"]:
         r["days"] = days(r["due"])
-        r["status"] = "due" if r["days"] is not None and r["days"] <= 0 else "soon"
+        delta = r["days"]
+        r["status"] = ("snoozed" if (days(r["snooze"]) or 0) > 0 else
+                       "unknown" if delta is None else "overdue" if delta < 0 else
+                       "due" if delta == 0 else "soon" if delta <= 30 else "upcoming")
         add("r-"+r["id"], r["petId"], r["title"], r["due"], snooze=r["snooze"])
     for pet, rows in data["vaccines"].items():
         seen = set()
         for v in sorted(rows, key=lambda x:(x["given"] or "",x["id"]), reverse=True):
-            name = v["name"].strip().casefold()
+            name = " ".join(v["name"].casefold().split())
             delta = days(v["due"])
             v["status"] = ("history" if name in seen else "unknown" if delta is None else
-                           "overdue" if delta < 0 else "due-soon" if delta <= 30 else "current")
+                           "overdue" if delta < 0 else "due" if delta == 0 else
+                           "due-soon" if delta <= 30 else "current")
             if name not in seen:
                 add(f'v-{v["id"]}', pet, v["name"], v["due"])
             seen.add(name)
@@ -114,7 +121,7 @@ def project(data, today):
             for field, label in [("next","dose"), ("refill","refill")]:
                 add(f'{field}-{m["id"]}', pet, m["name"]+" "+label, m[field])
     for v in data["visits"]:
-        v["upcoming"] = bool(v["upcoming"] and days(v["date"]) is not None and days(v["date"]) >= 0)
+        v["upcoming"] = days(v["date"]) is not None and days(v["date"]) >= 0
         if v["upcoming"]:
             add(f'visit-{v["id"]}',v["petId"],v["title"],v["date"],v["time"])
     data["care"] = sorted(items, key=lambda i:i["due"])
