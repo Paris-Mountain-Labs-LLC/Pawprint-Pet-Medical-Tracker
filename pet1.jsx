@@ -70,7 +70,7 @@
                   <div><b style={{ fontSize: 14.5 }}>{vet.name}</b><div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{vet.contact}</div></div>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <a className="btn ghost sm" href={'tel:' + vet.phone} style={{ flex: 1, justifyContent: 'center' }}><I name="phone" size={15} /> Call</a>
+                  {vet.phone&&<a className="btn ghost sm" href={'tel:' + vet.phone} style={{ flex: 1, justifyContent: 'center' }}><I name="phone" size={15} /> Call</a>}
                   <a className="btn ghost sm" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(vet.address || vet.name)} target="_blank" rel="noreferrer" style={{ flex: 1, justifyContent: 'center' }}><I name="pin" size={15} /> Map</a>
                 </div>
               </>
@@ -104,23 +104,7 @@
     const D = window.DATA, U = window.U;
     const recs = D.records[pet.id] || [];
     const docs = D.documents[pet.id] || [];
-    const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    const recordDocs = r => {
-      const title = norm(r.title), type = norm(r.type);
-      return docs
-        .filter(d => d.filePath && d.date === r.date)
-        .map(d => {
-          const name = norm(d.name), tag = norm(d.tag);
-          let score = 0;
-          if (name && (title.includes(name) || name.includes(title))) score += 8;
-          if (tag && tag === type) score += 5;
-          if (title.split(' ').some(part => part.length > 4 && name.includes(part))) score += 2;
-          if ((type === 'wellness' || type === 'medication') && ['record', 'invoice', 'medication'].includes(tag)) score += 1;
-          return { ...d, score };
-        })
-        .filter(d => d.score > 0)
-        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
-    };
+    const recordDocs = r => docs.filter(d=>d.filePath&&r.documentIds?.includes(d.id));
     const types = ['All', ...Array.from(new Set(recs.map(r => r.type)))];
     const [f, setF] = useState('All');
     const shown = recs.filter(r => f === 'All' || r.type === f);
@@ -128,7 +112,7 @@
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
           <div className="tabs" style={{ flex: 1 }}>
-            {types.map(t => <button key={t} className={'tab' + (f === t ? ' on' : '')} onClick={() => setF(t)}>{t}</button>)}
+            {types.map(t => <button key={t} aria-pressed={f===t} className={'tab' + (f === t ? ' on' : '')} onClick={() => setF(t)}>{t}</button>)}
           </div>
           <button className="btn primary" onClick={() => openModal('record')}><I name="plus" size={16} /> Add record</button>
         </div>
@@ -137,9 +121,9 @@
             {shown.map((r, i) => {
               const k = U.kindOf(r.type);
               const attachments = recordDocs(r);
-              const primaryAttachment = attachments[0];
+
               return (
-                <div className="tlrow" key={i}>
+                <div className="tlrow" id={"record-"+r.id} tabIndex={-1} key={r.id}>
                   <div className="tlnode">
                     <div className={'itile ' + k.tone} style={{ width: 40, height: 40 }}><I name={k.icon} size={19} /></div>
                   </div>
@@ -150,12 +134,10 @@
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 600, margin: '3px 0 7px' }}>{r.by} · {r.place}</div>
                     <p style={{ fontSize: 13.5, color: 'var(--ink2)', fontWeight: 500, lineHeight: 1.55 }}>{r.note}</p>
-                    <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap:'wrap', marginTop: 10 }}>
                       <span className={'pill ' + k.tone}>{r.type}</span>
                       {r.totalCost && <span className="pill sage">Total {r.totalCost}</span>}
-                      {r.files > 0 && primaryAttachment
-                        ? <a className="pill gray" href={`/api/documents/${primaryAttachment.id}/file`} target="_blank" rel="noreferrer" title={`Open ${primaryAttachment.name}`}><I name="doc" size={13} /> {r.files} file{r.files > 1 ? 's' : ''}</a>
-                        : r.files > 0 && <span className="pill gray"><I name="doc" size={13} /> {r.files} file{r.files > 1 ? 's' : ''}</span>}
+                      {attachments.map(d=><a key={d.id} className="pill gray" href={'/api/documents/'+d.id+'/file?pet='+encodeURIComponent(pet.id)} target="_blank" rel="noreferrer"><I name="doc" size={13}/> {d.name}</a>)}
                       <button className="btn ghost sm" type="button" onClick={() => openModal('record', { ...r, petId: pet.id })}><I name="edit" size={13} /> Edit</button>
                       <button className="btn ghost sm" type="button" onClick={() => removeItem(`/api/records/${r.id}`, `Delete "${r.title}"?`)}><I name="x" size={13} /> Delete</button>
                     </div>

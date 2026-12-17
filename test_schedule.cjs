@@ -45,7 +45,7 @@ assert.match(html(render()),/January 2027/);
 assert.equal(html(render()).match(/Next visit/g).length,1);
 click('January 3, 2027, 2 items');
 assert.match(html(render()),/Medication due/);
-for (const name of ['Book visit','Add reminder','Log record']) {
+for (const name of ['Add appointment','Add reminder','Add record']) {
   click(name);
   assert.equal(modal.item,null);
   assert.match(html(React.createElement(window.AppModal,modal)),/value="2027-01-03"/);
@@ -64,3 +64,13 @@ assert.match(html(render()),/Medication due/);
 click('Today');
 assert.match(html(render()),/December 16, 2026/);
 console.log('Schedule passed: day, month, year boundary, leap day, history, empty day, date jump and all three forms');
+window.DATA.reminders.push({id:3,due:'2026-12-10'});
+window.DATA.care.push(
+  {key:'r-3',petId:'p',title:'Overdue task',due:'2026-12-10',days:-6},
+  {key:'r-4',petId:'p',title:'Paused task',due:'2026-12-10',days:-6,snooze:'2026-12-20'}
+);
+click('Due now');
+const due = html(render());
+for(const name of ['Overdue task','Complete','Snooze 7 days','Reschedule']) assert.ok(due.includes(name), name);
+assert.doesNotMatch(due,/Paused task|Next visit/);
+console.log('PASS due reminders and snooze exclusion');

@@ -12,6 +12,7 @@
     { id: 'documents', label: 'Documents', icon: 'doc' },
     { id: 'vets', label: 'Vet contacts', icon: 'vet' },
     { id: 'integrations', label: 'Integrations', icon: 'plug' },
+    { id: 'settings', label: 'Settings', icon: 'lock' },
   ];
   const PET_TABS = [
     { id: 'overview', label: 'Overview', icon: 'paw' },
@@ -21,7 +22,7 @@
     { id: 'food', label: 'Food & diet', icon: 'bowl' },
     { id: 'documents', label: 'Documents', icon: 'doc' },
   ];
-  const TITLES = { integrations: ['Integrations', 'Optional connections for this household'], dashboard: ['Health Dashboard', 'Your household at a glance'], schedule: ['Schedule', 'Visits, reminders & due dates'], documents: ['Documents', 'All records & files'], vets: ['Vet Contacts', 'Care team & clinics'] };
+  const TITLES = { settings:['Settings','Household and backups'], integrations: ['Integrations', 'Optional connections for this household'], dashboard: ['Health Dashboard', 'Your household at a glance'], schedule: ['Schedule', 'Visits, reminders & due dates'], documents: ['Documents', 'All records & files'], vets: ['Vet Contacts', 'Care team & clinics'] };
 
   const connections = [
     {id:'google',name:'Google Calendar',action:'See vet visits alongside your plans',
@@ -71,12 +72,14 @@
     </dialog>;
   }
 
-  function IntegrationCards({modes,busy,results,test,help,demo}) {
+  function IntegrationCards({modes,busy,results,test,help,demo,health={},retry}) {
     const labels={off:'Off',test:'Ready to test',sync:'Sync enabled',incomplete:'Finish setup'};
     return <section className="connections">
       <p>{demo?'Explore the setup guides here. Connections stay off in the demo.':'Choose where you’d like to see your pets’ care schedule. You can use either service, both, or neither.'}</p>
       {connections.map(service=>{
         const {id,name,action,text,sample,example}=service;
+        const info=health[id]||{};
+        const when=stamp=>new Date(stamp*1000).toLocaleString();
         const mode=modes[id],ready=!demo && (mode==='test'||mode==='sync');
         return <article className={'connection card '+id} key={id}>
           <div className="connection-head">
@@ -85,6 +88,13 @@
           </div>
           <h3>{action}</h3><p>{text}</p>
           <div className="connection-note"><I name="bell" size={16}/><span><b>{sample}</b> · {example}</span></div>
+          {mode==='sync'&&!demo&&<div className="sync-info" role="status">
+            <b>{info.running?'Checking now…':info.error?'Sync needs attention':info.lastSuccess?'Last sync succeeded':'Waiting for the first check'}</b>
+            {info.lastSuccess&&<p>{when(info.lastSuccess)} · {info.count} scheduled item{info.count===1?'':'s'}</p>}
+            {info.error&&<p>{info.error}</p>}
+            {info.nextCheck&&<p>Next check · {when(info.nextCheck)}</p>}
+            {retry&&<button className="btn ghost sm" disabled={!!busy||info.running} onClick={()=>retry(id)}>{busy==='retry-'+id?'Syncing…':info.error?'Retry sync':'Sync now'}</button>}
+          </div>}
           <div className="connection-buttons">
             <button className={'btn '+(ready?'ghost':'primary')} aria-haspopup="dialog" onClick={()=>help(service)}>
               {ready||demo?'Setup guide':mode==='incomplete'?'Finish setup':'How to connect'} <I name="chevron" size={15}/></button>
@@ -109,6 +119,26 @@
         return r.json();
       }).then(setModes).catch(() => setModes({}));
     }, []);
+    const [health,setHealth]=useState({});
+    useEffect(()=>{
+      if(!modes||!Object.values(modes).includes('sync')||busy)return;
+      let live=true;
+      const poll=()=>fetch('/api/integrations/status',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(live)setHealth(v)}).catch(()=>{
+        if(live)setHealth({google:{error:'Unable to read sync status.'},home:{error:'Unable to read sync status.'}});
+      });
+      poll();const timer=setInterval(poll,30000);
+      return ()=>{live=false;clearInterval(timer)};
+    },[modes,busy]);
+    async function retry(service){
+      setBusy('retry-'+service);
+      try{
+        const r=await fetch('/api/integrations/retry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service})});
+        const body=await r.json();
+        if(!r.ok)throw Error(body.message);
+        setHealth(body.status);
+      }catch(err){window.alert(err.message||'Sync interrupted. Try again.')}
+      finally{setBusy('')}
+    }
     async function test(service) {
       setBusy(service);
       let result;
@@ -126,7 +156,7 @@
     if (!modes) return <p>Checking settings…</p>;
     if (!modes.google || !modes.home) return <p role="alert">Could not load integration settings. Reload to try again.</p>;
     return <>
-      <IntegrationCards modes={modes} busy={busy} results={results} test={test} help={setGuide} demo={window.DATA.demo}/>
+      <IntegrationCards health={health} retry={retry} modes={modes} busy={busy} results={results} test={test} help={setGuide} demo={window.DATA.demo}/>
       {guide && <SetupHelp service={guide} close={()=>setGuide(null)}/>}
     </>;
   }
@@ -139,6 +169,37 @@
     const [modal, setModal] = useState(null);
     const [navOpen, setNavOpen] = useState(false);
     const [search, setSearch] = useState('');
+    const [limit,setLimit]=useState(30),[category,setCategory]=useState('All');
+    const [schedule,setSchedule]=useState({key:0,view:'upcoming'});
+    const [notice,announce]=useState('');
+    const [mobile,setMobile]=useState(()=>matchMedia('(max-width:900px)').matches);
+    const searchHistory=React.useRef(new Map());
+    const menu=React.useRef(null),menuButton=React.useRef(null);
+    useEffect(()=>{
+      const query=matchMedia('(max-width:900px)');
+      function resize(){setMobile(query.matches);setNavOpen(false)}
+      function restore(e){
+        const old=searchHistory.current.get(e.state?.pawSearch);
+        if(!old){setSearch('');return}
+        setSearch(old.search);setLimit(old.limit);setCategory(old.category);setNavOpen(false);
+        requestAnimationFrame(()=>{
+          document.getElementById('result-'+old.i)?.focus({preventScroll:true});
+          window.scrollTo(0,old.y);
+          document.querySelector('.main').scrollTop=old.scroll;
+        });
+      }
+      query.addEventListener('change',resize);
+      window.addEventListener('popstate',restore);
+      return ()=>{query.removeEventListener('change',resize);window.removeEventListener('popstate',restore)};
+    },[]);
+    function closeMenu(){setNavOpen(false);requestAnimationFrame(()=>menuButton.current?.focus())}
+    useEffect(()=>{
+      if(navOpen)menu.current?.querySelector('button')?.focus();
+    },[navOpen]);
+    useEffect(()=>{
+      if(!notice)return;
+      const timer=setTimeout(()=>announce(''),3500);return ()=>clearTimeout(timer);
+    },[notice]);
     const [data, setData] = useState({pets:[]});
     const [loading, setLoading] = useState(true);
     const [failed,setFailed]=useState(false);
@@ -151,6 +212,7 @@
         const result=await response.json();
         if(!response.ok)throw Error(result.error);
         applyData(result.data);
+        announce(({complete:'Reminder completed',snooze:'Snoozed for seven days',dose:'Dose logged',refill:'Refill saved'})[body.action]||'Care updated');
         return true;
       } catch(e) { window.alert(e.message); return false; }
       finally {busy.current=false;}
@@ -180,13 +242,22 @@
 
     useEffect(() => { refreshData(); }, []);
 
-    function go(s, id, tab) {
+    function go(s, id, tab, target) {
+      setSearch('');setLimit(30);setCategory('All');
+      if(s==='schedule')setSchedule(old=>({key:old.key+1,view:tab||(scheduleCount?'due':'upcoming')}));
+      requestAnimationFrame(()=>{
+        const el=target&&document.getElementById(target);
+        if(el){el.focus();el.scrollIntoView({block:'center'})}
+        else {window.scrollTo(0,0);document.querySelector('.topbar h1')?.focus({preventScroll:true})}
+      });
       if (id) setPetId(id);
       if (tab) setPetTab(tab); else if (s === 'pet' && !tab) setPetTab('overview');
       setScreen(s); setNavOpen(false);
       const c = document.querySelector('.main'); if (c) c.scrollTop = 0;
     }
-    const openModal = (type, item = null, initialDate) => setModal({ type, item, initialDate });
+    const openModal = (type, item = null, initialDate, preferredPet) => {
+      setNavOpen(false);setModal({ type, item, initialDate, preferredPet });
+    };
     async function removeItem(path, message) {
       if (message && !window.confirm(message)) return;
       const res = await fetch(API_BASE + path, { method: 'DELETE' });
@@ -195,7 +266,8 @@
         window.alert(result.error || 'Delete failed');
         return;
       }
-      applyData(result.data);
+      if(path.startsWith('/api/pets/'))go('dashboard');
+      applyData(result.data);announce('Deleted');
     }
 
     function SearchResults() {
@@ -205,42 +277,53 @@
       D.pets.forEach(p => {
         if (hit(p.name, p.species, p.breed, p.microchip)) rows.push({ icon: 'paw', tone: 'coral', title: p.name, sub: `${p.breed} · ${p.ageText}`, action: () => go('pet', p.id, 'overview') });
         (D.records[p.id] || []).forEach(r => {
-          if (hit(r.title, r.type, r.by, r.place, r.note, p.name)) rows.push({ icon: 'book', tone: 'blue', title: r.title, sub: `${p.name} · ${U.fmtDate(r.date)} · ${r.type}`, action: () => go('pet', p.id, 'records') });
+          if (hit(r.title, r.type, r.by, r.place, r.note, p.name)) rows.push({ icon: 'book', tone: 'blue', title: r.title, sub: `${p.name} · ${U.fmtDate(r.date)} · ${r.type}`, action: () => go('pet', p.id, 'records','record-'+r.id) });
         });
         (D.documents[p.id] || []).forEach(d => {
-          if (hit(d.name, d.kind, d.tag, p.name)) rows.push({ icon: 'doc', tone: 'blue', title: d.name, sub: `${p.name} · ${d.tag || 'Document'} · ${U.fmtDate(d.date)}`, action: () => go('pet', p.id, 'documents') });
+          if (hit(d.name, d.kind, d.tag, p.name)) rows.push({ icon: 'doc', tone: 'blue', title: d.name, sub: `${p.name} · ${d.tag || 'Document'} · ${U.fmtDate(d.date)}`, action: () => go('pet', p.id, 'documents','document-'+d.id) });
         });
         (D.vaccines[p.id] || []).forEach(v => {
           if (hit(v.name, v.type, v.by, p.name)) rows.push({ icon: 'syringe', tone: 'amber', title: v.name, sub: v.status==='history' ? `${p.name} · History · given ${U.fmtDate(v.given)}` : `${p.name} · ${U.relDue(v.due)}`, action: () => go('pet', p.id, 'health') });
         });
         (D.meds[p.id] || []).forEach(m => {
-          if (hit(m.name, m.purpose, m.dose, m.freq, p.name)) rows.push({ icon: 'pill', tone: 'coral', title: m.name, sub: `${p.name} · ${m.purpose}`, action: () => go('pet', p.id, 'health') });
+          if (hit(m.name, m.purpose, m.dose, m.freq, p.name)) rows.push({ icon: 'pill', tone: 'coral', title: m.name, sub: [p.name,m.purpose||m.dose||'Medication'].join(' · '), action: () => go('pet', p.id, 'health') });
         });
       });
       D.visits.forEach(v => {
         const p = D.pets.find(p => p.id === v.petId);
-        if (hit(v.title, v.kind, v.place, v.with, p && p.name)) rows.push({ icon: 'calendar', tone: 'sage', title: v.title, sub: `${p ? p.name : 'Pet'} · ${U.fmtDate(v.date)} · ${v.time}`, action: () => go('schedule') });
+        if (hit(v.title, v.kind, v.place, v.with, p && p.name)) rows.push({ icon: 'calendar', tone: 'sage', title: v.title, sub: [p?.name||'Pet',U.fmtDate(v.date),v.time].filter(Boolean).join(' · '), action: () => go('schedule',null,v.upcoming?'upcoming':'history') });
       });
       D.reminders.forEach(r => {
         const p = D.pets.find(p => p.id === r.petId);
         if (hit(r.title, r.kind, r.detail, p && p.name)) rows.push({ icon: 'bell', tone: ['due','overdue'].includes(r.status) ? 'coral' : 'amber', title: r.title, sub: `${p ? p.name : 'Pet'} · ${r.status==='snoozed'?'Snoozed until '+U.fmtDate(r.snooze):U.relDue(r.due)}`, action: () => go('dashboard') });
       });
       D.vets.forEach(v => {
-        if (hit(v.name, v.contact, v.role, v.phone, v.email, v.address)) rows.push({ icon: 'vet', tone: v.emergency ? 'coral' : 'sage', title: v.name, sub: `${v.role} · ${v.contact || v.phone || ''}`, action: () => go('vets') });
+        if (hit(v.name, v.contact, v.role, v.phone, v.email, v.address)) rows.push({ icon: 'vet', tone: v.emergency ? 'coral' : 'sage', title: v.name, sub: [v.role,v.contact||v.phone].filter(Boolean).join(' · '), action: () => go('vets') });
       });
+      const kinds={doc:'Documents',book:'Records',paw:'Pets',syringe:'Vaccines',pill:'Medication',calendar:'Appointments',bell:'Reminders',vet:'Clinics'};
+      const matches=rows.filter(r=>category==='All'||r.icon===category);
+      function follow(r,i){
+        const key=String(Date.now());
+        searchHistory.current.set(key,{search,category,limit,i,y:scrollY,scroll:document.querySelector('.main').scrollTop});
+        history.replaceState({pawSearch:key},'');history.pushState({},'');
+        r.action();
+      }
       return (
         <div className="content rise">
           <div className="card pad">
             <window.CardHead title={`Search results for "${search.trim()}"`} />
             <div className="rowlist">
-              {rows.slice(0, 30).map((r, i) => (
-                <button key={i} className="lrow" type="button" onClick={() => { setSearch(''); r.action(); }} style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none' }}>
+              <label>Filter results <select className="input" value={category} onChange={e=>{setCategory(e.target.value);setLimit(30)}}><option>All</option>{Object.entries(kinds).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+              <p role="status">{matches.length} results</p>
+              {matches.slice(0, limit).map((r, i) => (
+                <button key={i} className="lrow" type="button" id={"result-"+i} onClick={()=>follow(r,i)} style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none' }}>
                   <div className={'itile ' + r.tone} style={{ width: 38, height: 38 }}><I name={r.icon} size={18} /></div>
                   <div className="meta"><b>{r.title}</b><span>{r.sub}</span></div>
                   <I name="chevron" size={16} color="var(--muted)" />
                 </button>
               ))}
-              {rows.length === 0 && <p className="muted" style={{ fontSize: 14, padding: 8 }}>No matching records found.</p>}
+              {matches.length>limit&&<button className="btn ghost" onClick={()=>setLimit(limit+30)}>Show more results</button>}
+              {matches.length === 0 && <p className="muted" style={{ fontSize: 14, padding: 8 }}>No matching records found.</p>}
             </div>
           </div>
         </div>
@@ -281,24 +364,25 @@
 
     return (
       <div className="app">
-        {navOpen && <div className="nav-scrim" onClick={() => setNavOpen(false)}></div>}
+        {navOpen && <div className="nav-scrim" onClick={closeMenu}></div>}
         {/* SIDEBAR */}
-        <aside className={'sidebar' + (navOpen ? ' open' : '')}>
+        <aside ref={menu} inert={mobile&&!navOpen} aria-label="Main menu" id="navigation" onKeyDown={e=>{if(navOpen&&e.key==='Escape')closeMenu()}} className={'sidebar' + (navOpen ? ' open' : '')}>
+          {mobile&&<button className="btn ghost" onClick={closeMenu}>Close menu</button>}
           <div className="brand">
             <div className="mark"><I name="paw" size={23} color="#fff" /></div>
             <div><div className="bt">Pawprint</div><div className="bs">Pet Health Tracker</div></div>
           </div>
           <div className="navlbl">Menu</div>
           {NAV.map(n => (
-            <button key={n.id} className={'navitem' + (screen === n.id ? ' on' : '')} onClick={() => go(n.id)}>
+            <button key={n.id} aria-current={!search.trim()&&screen===n.id?'page':undefined} className={'navitem' + (screen === n.id ? ' on' : '')} onClick={() => go(n.id)}>
               <I name={n.icon} size={20} /> {n.label}
               {n.id === 'schedule' && scheduleCount > 0 && <span className="badge">{scheduleCount}</span>}
             </button>
           ))}
           <div className="navlbl">Your pets</div>
           {D.pets.map(p => (
-            <button key={p.id} className={'spet' + (screen === 'pet' && petId === p.id ? ' on' : '')} onClick={() => go('pet', p.id, 'overview')}>
-              <img className="pa" src={p.photo} alt={p.name} />
+            <button key={p.id} aria-current={!search.trim()&&screen==='pet'&&petId===p.id?'page':undefined} className={'spet'  + (screen === 'pet' && petId === p.id ? ' on' : '')} onClick={() => go('pet', p.id, 'overview')}>
+              <img className="pa" src={p.photo} alt="" />
               <div style={{ minWidth: 0 }}><b>{p.name}</b><small>{p.breed}</small></div>
             </button>
           ))}
@@ -316,22 +400,34 @@
         </aside>
 
         {/* MAIN */}
-        <div className="main">
+        <main className="main" inert={mobile&&navOpen}>
           <header className="topbar">
-            <button className="iconbtn menubtn" type="button" aria-label="Open menu" title="Open menu" onClick={() => setNavOpen(true)}><I name="menu" size={20} /></button>
-            <div className="ttl"><h1>{title}</h1><div className="sub">{sub}</div></div>
+            <button ref={menuButton} aria-controls="navigation" aria-expanded={navOpen} className="iconbtn menubtn" type="button" aria-label="Open menu" title="Open menu" onClick={() => setNavOpen(true)}><I name="menu" size={20} /></button>
+            <div className="ttl"><h1 tabIndex={-1}>{search.trim()?"Search":title}</h1><div className="sub">{sub}</div></div>
             <div className="sp"></div>
-            <label className="search"><I name="search" size={16} /> <input type="search" placeholder="Search records..." value={search} onChange={e => setSearch(e.target.value)} /></label>
+            <div className="search" role="search"><I name="search" size={16}/>
+              <input id="find-records" aria-label="Search records" type="search" placeholder="Search records…" value={search} onChange={e=>{setSearch(e.target.value);setCategory('All');setLimit(30)}}/>
+              {search&&<button type="button" className="clear-query" aria-label="Clear search" onClick={()=>{setSearch('');document.getElementById('find-records').focus()}}>Clear</button>}
+            </div>
             <button className="iconbtn" title="Open schedule" onClick={() => go('schedule')}><I name="bell" size={19} />{scheduleCount>0 && <span className="dot"></span>}</button>
-            <button className="btn primary" onClick={() => openModal('record')}><I name="plus" size={16} /> <span className="hide-sm">Log record</span></button>
+            <button className="btn primary" aria-label="Add record" onClick={() => openModal('record')}><I name="plus" size={16} /> <span className="hide-sm">Add record</span></button>
           </header>
 
           {search.trim()
             ? <SearchResults />
             : <>
+          {screen==='settings'&&<div className="content grid">
+            <section className="card pad"><h2>Household</h2><p>{D.household.label}</p>
+              <button className="btn ghost" onClick={()=>openModal('household',D.household)}>Edit household profile</button></section>
+            <section className="card pad"><h2>Household backups</h2>
+              <p>Both downloads contain private records for every pet. Neither includes uploaded files. For sharing, choose Export vet records on a pet profile.</p>
+              <div className="care-actions"><a className="btn ghost" href="/api/export/json">Download records (JSON)</a>
+                <a className="btn ghost" href="/api/export/sqlite">Download database (SQLite)</a></div>
+              <p>Daily backups in /data/backups include the database and linked uploads. Keep an encrypted copy off this computer.</p></section>
+          </div>}
           {screen === 'integrations' && <div className="content rise"><Integrations /></div>}
           {screen === 'dashboard' && <window.Dashboard act={act} go={go} openModal={openModal} removeItem={removeItem} />}
-          {screen === 'schedule' && <window.Schedule go={go} openModal={openModal} removeItem={removeItem} />}
+          {screen === 'schedule' && <window.Schedule key={schedule.key} initialView={schedule.view} act={act} go={go} openModal={openModal} removeItem={removeItem} />}
           {screen === 'documents' && <window.AllDocs go={go} openModal={openModal} removeItem={removeItem} />}
           {screen === 'vets' && <window.Vets openModal={openModal} removeItem={removeItem} />}
           {screen === 'pet' && pet && (
@@ -353,7 +449,7 @@
                   <div className="pethero-actions">
                     <button className="btn ghost sm" onClick={()=>setModal({type:'vetExport'})}><I name="download" size={15}/> Export vet records</button>
                     <button className="btn ghost sm" onClick={() => openModal('pet', pet)}><I name="edit" size={15} /> Edit</button>
-                    <button className="btn ghost sm" onClick={() => removeItem(`/api/pets/${pet.id}`, `Delete ${pet.name}? This removes the profile and its related records from the tracker.`)}><I name="x" size={15} /> Delete</button>
+
                     <button className="btn primary sm" onClick={() => openModal('record')}><I name="plus" size={15} /> Add record</button>
                   </div>
                 </div>
@@ -367,19 +463,22 @@
 
               <div className="tabs pet-tabbar" style={{ margin: '18px 0' }}>
                 {PET_TABS.map(t => (
-                  <button key={t.id} className={'tab' + (petTab === t.id ? ' on' : '')} onClick={() => setPetTab(t.id)}>
+                  <button key={t.id} aria-pressed={petTab===t.id} className={'tab' + (petTab === t.id ? ' on' : '')} onClick={() => setPetTab(t.id)}>
                     <I name={t.icon} size={16} /> {t.label}
                   </button>
                 ))}
               </div>
 
               {React.createElement(window.PetTabs[petTab], { pet, go, openModal, removeItem, act })}
+              {petTab==='overview'&&<details className="pet-management"><summary>Manage profile</summary>
+                {D.pets.length>1?                    <button className="btn ghost sm" onClick={() => removeItem(`/api/pets/${pet.id}`, `Delete ${pet.name}? This removes the profile and its related records from the tracker.`)}><I name="x" size={15} /> Delete pet</button>:<p>Keep at least one pet profile.</p>}</details>}
             </div>
           )}
           </>}
-        </div>
+          <div role="status" className={notice?'care-notice':'visually-hidden'}>{notice}</div>
+        </main>
 
-        {modal?.type==='vetExport' ? <window.VetExport data={D} pet={pet} close={()=>setModal(null)}/> : modal && <window.AppModal type={modal.type} item={modal.item} initialDate={modal.initialDate} pet={screen === 'pet' ? pet : null} onClose={() => setModal(null)} onSaved={applyData} />}
+        {modal?.type==='vetExport' ? <window.VetExport data={D} pet={pet} close={()=>setModal(null)}/> : modal && <window.AppModal type={modal.type} item={modal.item} initialDate={modal.initialDate} preferredPet={modal.preferredPet} pet={screen === 'pet' ? pet : null} onClose={() => setModal(null)} onSaved={applyData} />}
       </div>
     );
   }

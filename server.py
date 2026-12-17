@@ -1,4 +1,6 @@
 import secrets
+import math
+from contextlib import nullcontext
 import care
 import sync
 import re
@@ -292,6 +294,10 @@ def init_db():
         existing = {row["name"] for row in conn.execute("PRAGMA table_info(visits)").fetchall()}
         if "total_cost" not in existing:
             conn.execute("ALTER TABLE visits ADD COLUMN total_cost TEXT")
+        conn.execute("""CREATE TABLE IF NOT EXISTS record_documents (
+            record_id INTEGER REFERENCES records(id) ON DELETE CASCADE,
+            document_id INTEGER REFERENCES documents(id) ON DELETE CASCADE,
+            PRIMARY KEY(record_id,document_id))""")
         care.migrate(conn)
         if not conn.execute("SELECT 1 FROM household").fetchone():
             conn.execute("INSERT INTO household VALUES (1,'Friend','My household')")
@@ -347,6 +353,14 @@ def get_data():
             item["upcoming"] = bool(row["upcoming"])
             item["totalCost"] = row["total_cost"] if "total_cost" in row.keys() else ""
             visits.append(item)
+        records = group(conn.execute("SELECT pet_id, id, date, type, title, by_name AS by, place, note, files, total_cost AS totalCost FROM records ORDER BY date DESC").fetchall(), "pet_id")
+        links = {}
+        for row in conn.execute("SELECT record_id, document_id FROM record_documents"):
+            links.setdefault(row["record_id"], []).append(row["document_id"])
+        for rows in records.values():
+            for record in rows:
+                record["documentIds"] = links.get(record["id"], [])
+                record["files"] = len(record["documentIds"])
         return care.project({
             "demo": DEMO,
             "timeZone": os.getenv("TZ") or None,
@@ -358,7 +372,7 @@ def get_data():
             "vaccines": group(conn.execute("SELECT pet_id, id, name, type, given, due, status, by_name AS by FROM vaccines ORDER BY due").fetchall(), "pet_id"),
             "meds": group(conn.execute("SELECT pet_id, id, name, purpose, dose, freq, next, color, cost, active, refill FROM medications ORDER BY id").fetchall(), "pet_id"),
             "food": {r["pet_id"]: {k: r[k] for k in r.keys() if k != "pet_id"} for r in conn.execute("SELECT * FROM food").fetchall()},
-            "records": group(conn.execute("SELECT pet_id, id, date, type, title, by_name AS by, place, note, files, total_cost AS totalCost FROM records ORDER BY date DESC").fetchall(), "pet_id"),
+            "records": records,
             "documents": group(conn.execute("SELECT pet_id, id, name, kind, date, size, tag, file_path AS filePath, mime_type AS mimeType, original_name AS originalName FROM documents ORDER BY date DESC").fetchall(), "pet_id"),
             "vets": [
                 {**{k: r[k] for k in r.keys() if k not in ("primary_flag", "emergency_flag")}, "primary": bool(r["primary_flag"]), "emergency": bool(r["emergency_flag"])}
@@ -366,6 +380,75 @@ def get_data():
             ],
             "visits": visits,
         }, date.today())
+
+
+def unit(value):
+    if value not in ("kg", "lb"):
+        raise ValueError("Choose kg or lb.")
+    return value
+
+
+def weight_value(conn, pet_id, value, source):
+    pet = conn.execute("SELECT weight_unit FROM pets WHERE id=?", (pet_id,)).fetchone()
+    if not pet:
+        raise ValueError("Choose a pet.")
+    target = unit(pet[0] or "kg")
+    amount = float(value)
+    if not math.isfinite(amount) or amount <= 0:
+        raise ValueError("Enter a positive weight.")
+    if source and unit(source) != target:
+        amount = round(amount * .45359237 if target == "kg" else amount / .45359237, 2)
+        if not amount:
+            raise ValueError("Weight is too small for the profile unit.")
+    return amount
+
+
+def assign_vet(conn, pet_id, vet_id):
+    if vet_id and not conn.execute("SELECT 1 FROM vets WHERE id=?", (vet_id,)).fetchone():
+        raise ValueError("Choose an existing vet.")
+    if not conn.execute("UPDATE pets SET vet_id=? WHERE id=?", (vet_id or None, pet_id)).rowcount:
+        raise ValueError("Choose an existing pet.")
+
+
+def assign_pets(conn, vet_id, payload):
+    if "assignedPets" not in payload:
+        return
+    conn.execute("UPDATE pets SET vet_id=NULL WHERE vet_id=?", (vet_id,))
+    for pet_id in payload["assignedPets"]:
+        assign_vet(conn, pet_id, vet_id)
+
+
+def write_record(conn, payload, record_id=None, form=None, created=None):
+    pet_id = payload["petId"]
+    args = (pet_id, payload.get("date"), payload.get("type"), payload.get("title"),
+            payload.get("by"), payload.get("place"), payload.get("note"), payload.get("totalCost", ""))
+    if record_id is None:
+        record_id = conn.execute("INSERT INTO records (pet_id,date,type,title,by_name,place,note,total_cost,files) VALUES (?,?,?,?,?,?,?,?,0)", args).lastrowid
+    elif not conn.execute("UPDATE records SET pet_id=?,date=?,type=?,title=?,by_name=?,place=?,note=?,total_cost=? WHERE id=? AND pet_id=?", (*args,record_id,pet_id)).rowcount:
+        raise ValueError("Record or pet changed. Reload and try again.")
+    if "documentIds" not in payload:
+        return
+    docs = set(int(value) for value in payload["documentIds"])
+    for doc in docs:
+        if not conn.execute("SELECT 1 FROM documents WHERE id=? AND pet_id=? AND file_path IS NOT NULL", (doc,pet_id)).fetchone():
+            raise ValueError("Choose documents belonging to this pet.")
+    if form and "file" in form.files and form.files["file"].filename:
+        docs.add(save_document_upload(form, conn, created))
+    conn.execute("DELETE FROM record_documents WHERE record_id=?", (record_id,))
+    conn.executemany("INSERT INTO record_documents VALUES (?,?)", [(record_id,doc) for doc in docs])
+
+
+def save_record_form(form, record_id=None):
+    payload = {name:form.getfirst(name) for name in form.fields}
+    payload["documentIds"] = form.fields.get("documentIds", [])
+    created = []
+    try:
+        with connect() as conn:
+            write_record(conn, payload, record_id, form, created)
+    except Exception:
+        for path in created:
+            path.unlink(missing_ok=True)
+        raise
 
 
 def post_data(path, payload):
@@ -385,15 +468,17 @@ def post_data(path, payload):
                 pet_id = f"{pet_id}-{uuid.uuid4().hex[:4]}"
             conn.execute(
                 "INSERT INTO pets (id, name, species, breed, sex, altered, dob, photo, accent, microchip, license, weight_unit, weight_min, weight_max, bio) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (pet_id, payload.get("name"), payload.get("species", "Dog"), payload.get("breed"), payload.get("sex"), payload.get("altered"), payload.get("dob"), "illustration.png", "#EC6A4D", payload.get("microchip"), "", payload.get("weightUnit", "kg"), None, None, ""),
+                (pet_id, payload.get("name"), payload.get("species", "Dog"), payload.get("breed"), payload.get("sex"), payload.get("altered"), payload.get("dob"), "illustration.png", "#EC6A4D", payload.get("microchip"), "", unit(payload.get("weightUnit", "kg")), None, None, ""),
             )
+            if "vetId" in payload:
+                assign_vet(conn, pet_id, payload["vetId"])
             if payload.get("weight"):
-                conn.execute("INSERT INTO weight_entries (pet_id, entry_date, label, value) VALUES (?, ?, ?, ?)", (pet_id, date.today().isoformat(), datetime.now().strftime("%b"), float(payload["weight"])))
+                conn.execute("INSERT INTO weight_entries (pet_id, entry_date, label, value) VALUES (?, ?, ?, ?)", (pet_id, date.today().isoformat(), datetime.now().strftime("%b"), weight_value(conn, pet_id, payload["weight"], payload.get("weightUnit"))))
             conn.execute("INSERT OR REPLACE INTO food (pet_id, brand, product, type, amount, schedule, calories, treats, notes) VALUES (?, '', '', '', '', '', '', '', '')", (pet_id,))
         elif path == "/api/records":
-            conn.execute("INSERT INTO records (pet_id, date, type, title, by_name, place, note, files, total_cost) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)", (payload["petId"], payload.get("date"), payload.get("type"), payload.get("title"), payload.get("by"), payload.get("place"), payload.get("note"), payload.get("totalCost", "")))
+            write_record(conn, payload)
         elif path == "/api/weights":
-            conn.execute("INSERT INTO weight_entries (pet_id, entry_date, label, value, note) VALUES (?, ?, ?, ?, ?)", (payload["petId"], payload.get("date") or date.today().isoformat(), datetime.fromisoformat(payload.get("date") or date.today().isoformat()).strftime("%b"), float(payload["weight"]), payload.get("note")))
+            conn.execute("INSERT INTO weight_entries (pet_id, entry_date, label, value, note) VALUES (?, ?, ?, ?, ?)", (payload["petId"], payload.get("date") or date.today().isoformat(), datetime.fromisoformat(payload.get("date") or date.today().isoformat()).strftime("%b"), weight_value(conn, payload["petId"], payload["weight"], payload.get("weightUnit")), payload.get("note")))
         elif path == "/api/documents":
             conn.execute("INSERT INTO documents (pet_id, name, kind, date, size, tag) VALUES (?, ?, ?, ?, ?, ?)", (payload["petId"], payload.get("name"), payload.get("kind", "PDF"), payload.get("date") or date.today().isoformat(), payload.get("size", "Local file"), payload.get("tag")))
         elif path == "/api/visits":
@@ -403,6 +488,7 @@ def post_data(path, payload):
             if conn.execute("SELECT 1 FROM vets WHERE id = ?", (vet_id,)).fetchone():
                 vet_id = f"{vet_id}-{uuid.uuid4().hex[:4]}"
             conn.execute("INSERT INTO vets VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)", (vet_id, payload.get("name"), payload.get("contact"), payload.get("role"), payload.get("phone"), payload.get("email"), payload.get("address"), payload.get("hours", ""), int(payload.get("role") == "Emergency")))
+            assign_pets(conn, vet_id, payload)
         elif path == "/api/food":
             conn.execute("UPDATE food SET brand = ?, product = ?, type = ?, amount = ?, schedule = ?, notes = ? WHERE pet_id = ?", (payload.get("brand"), payload.get("product"), payload.get("type"), payload.get("amount"), payload.get("schedule"), payload.get("notes"), payload["petId"]))
         elif path == "/api/vaccines":
@@ -455,31 +541,40 @@ def save_pet_form(form, pet_id=None):
         raise ValueError("Pet name is required")
     file_item = form["photoFile"] if "photoFile" in form and getattr(form["photoFile"], "filename", "") else None
     new_photo = save_pet_photo(file_item)
-    with connect() as conn:
-        if pet_id:
-            old = conn.execute("SELECT photo FROM pets WHERE id = ?", (pet_id,)).fetchone()
-            conn.execute(
-                """
-                UPDATE pets
-                SET name = ?, species = ?, breed = ?, sex = ?, altered = ?, dob = ?, microchip = ?,
-                    photo = COALESCE(?, photo)
-                WHERE id = ?
-                """,
-                (name, form.getfirst("species", "Dog"), form.getfirst("breed"), form.getfirst("sex"), form.getfirst("altered"), form.getfirst("dob"), form.getfirst("microchip"), new_photo, pet_id),
-            )
-            if new_photo and old:
-                unlink_document_file(old["photo"])
-        else:
-            pet_id = slug(name)
-            if conn.execute("SELECT 1 FROM pets WHERE id = ?", (pet_id,)).fetchone():
-                pet_id = f"{pet_id}-{uuid.uuid4().hex[:4]}"
-            conn.execute(
-                "INSERT INTO pets (id, name, species, breed, sex, altered, dob, photo, accent, microchip, license, weight_unit, weight_min, weight_max, bio) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (pet_id, name, form.getfirst("species", "Dog"), form.getfirst("breed"), form.getfirst("sex"), form.getfirst("altered"), form.getfirst("dob"), new_photo or "illustration.png", "#EC6A4D", form.getfirst("microchip"), "", form.getfirst("weightUnit", "kg"), None, None, ""),
-            )
-            conn.execute("INSERT OR REPLACE INTO food (pet_id, brand, product, type, amount, schedule, calories, treats, notes) VALUES (?, '', '', '', '', '', '', '', '')", (pet_id,))
-        if form.getfirst("weight"):
-            conn.execute("INSERT INTO weight_entries (pet_id, entry_date, label, value) VALUES (?, ?, ?, ?)", (pet_id, date.today().isoformat(), datetime.now().strftime("%b"), float(form.getfirst("weight"))))
+    old = None
+    try:
+        with connect() as conn:
+            if pet_id:
+                old = conn.execute("SELECT photo FROM pets WHERE id = ?", (pet_id,)).fetchone()
+                if not old:
+                    raise ValueError("Pet not found")
+                conn.execute(
+                    """
+                    UPDATE pets
+                    SET name = ?, species = ?, breed = ?, sex = ?, altered = ?, dob = ?, microchip = ?,
+                        photo = COALESCE(?, photo)
+                    WHERE id = ?
+                    """,
+                    (name, form.getfirst("species", "Dog"), form.getfirst("breed"), form.getfirst("sex"), form.getfirst("altered"), form.getfirst("dob"), form.getfirst("microchip"), new_photo, pet_id),
+                )
+            else:
+                pet_id = slug(name)
+                if conn.execute("SELECT 1 FROM pets WHERE id = ?", (pet_id,)).fetchone():
+                    pet_id = f"{pet_id}-{uuid.uuid4().hex[:4]}"
+                conn.execute(
+                    "INSERT INTO pets (id, name, species, breed, sex, altered, dob, photo, accent, microchip, license, weight_unit, weight_min, weight_max, bio) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (pet_id, name, form.getfirst("species", "Dog"), form.getfirst("breed"), form.getfirst("sex"), form.getfirst("altered"), form.getfirst("dob"), new_photo or "illustration.png", "#EC6A4D", form.getfirst("microchip"), "", unit(form.getfirst("weightUnit", "kg")), None, None, ""),
+                )
+                conn.execute("INSERT OR REPLACE INTO food (pet_id, brand, product, type, amount, schedule, calories, treats, notes) VALUES (?, '', '', '', '', '', '', '', '')", (pet_id,))
+            if "vetId" in form:
+                assign_vet(conn, pet_id, form.getfirst("vetId"))
+            if form.getfirst("weight"):
+                conn.execute("INSERT INTO weight_entries (pet_id, entry_date, label, value) VALUES (?, ?, ?, ?)", (pet_id, date.today().isoformat(), datetime.now().strftime("%b"), weight_value(conn, pet_id, form.getfirst("weight"), form.getfirst("weightUnit"))))
+    except Exception:
+        unlink_document_file(new_photo)
+        raise
+    if new_photo and old:
+        unlink_document_file(old["photo"])
     return pet_id
 
 
@@ -507,13 +602,14 @@ def put_data(path, payload):
                 (payload.get("name"), payload.get("species", "Dog"), payload.get("breed"), payload.get("sex"), payload.get("altered"), payload.get("dob"), payload.get("microchip"), item_id),
             )
             if payload.get("weight"):
-                conn.execute("INSERT INTO weight_entries (pet_id, entry_date, label, value) VALUES (?, ?, ?, ?)", (item_id, date.today().isoformat(), datetime.now().strftime("%b"), float(payload["weight"])))
+                conn.execute("INSERT INTO weight_entries (pet_id, entry_date, label, value) VALUES (?, ?, ?, ?)", (item_id, date.today().isoformat(), datetime.now().strftime("%b"), weight_value(conn, item_id, payload["weight"], payload.get("weightUnit"))))
+            if "vetId" in payload:
+                assign_vet(conn, item_id, payload["vetId"])
         elif resource == "records":
-            conn.execute(
-                "UPDATE records SET pet_id = ?, date = ?, type = ?, title = ?, by_name = ?, place = ?, note = ?, total_cost = ? WHERE id = ?",
-                (payload["petId"], payload.get("date"), payload.get("type"), payload.get("title"), payload.get("by"), payload.get("place"), payload.get("note"), payload.get("totalCost", ""), item_id),
-            )
+            write_record(conn, payload, item_id)
         elif resource == "documents":
+            if conn.execute("SELECT 1 FROM record_documents l JOIN records r ON r.id=l.record_id WHERE l.document_id=? AND r.pet_id<>?", (item_id,payload["petId"])).fetchone():
+                raise ValueError("Unlink this document from its medical records before changing pets.")
             conn.execute(
                 "UPDATE documents SET pet_id = ?, name = ?, kind = ?, date = ?, tag = ? WHERE id = ?",
                 (payload["petId"], payload.get("name"), payload.get("kind", "PDF"), payload.get("date") or date.today().isoformat(), payload.get("tag"), item_id),
@@ -528,11 +624,12 @@ def put_data(path, payload):
                 "UPDATE vets SET name = ?, contact = ?, role = ?, phone = ?, email = ?, address = ?, hours = ?, emergency_flag = ? WHERE id = ?",
                 (payload.get("name"), payload.get("contact"), payload.get("role"), payload.get("phone"), payload.get("email"), payload.get("address"), payload.get("hours", ""), int(payload.get("role") == "Emergency"), item_id),
             )
+            assign_pets(conn, item_id, payload)
         elif resource == "weights":
             entry_date = payload.get("date") or date.today().isoformat()
             conn.execute(
                 "UPDATE weight_entries SET pet_id = ?, entry_date = ?, label = ?, value = ?, note = ? WHERE id = ?",
-                (payload["petId"], entry_date, datetime.fromisoformat(entry_date).strftime("%b"), float(payload["weight"]), payload.get("note"), item_id),
+                (payload["petId"], entry_date, datetime.fromisoformat(entry_date).strftime("%b"), weight_value(conn, payload["petId"], payload["weight"], payload.get("weightUnit")), payload.get("note"), item_id),
             )
         elif resource == "vaccines":
             conn.execute(
@@ -637,7 +734,7 @@ def delete_data(path):
     return True
 
 
-def save_document_upload(form):
+def save_document_upload(form, connection=None, created=None):
     file_item = form["file"] if "file" in form and getattr(form["file"], "filename", "") else None
     pet_id = form.getfirst("petId")
     name = form.getfirst("name")
@@ -664,6 +761,8 @@ def save_document_upload(form):
         stored_name = f"{uuid.uuid4().hex}-{safe_name}{suffix}"
         destination = UPLOAD_DIR / stored_name
         total = 0
+        if created is not None:
+            created.append(destination)
         with destination.open("wb") as out:
             while True:
                 chunk = file_item.file.read(1024 * 1024)
@@ -678,7 +777,7 @@ def save_document_upload(form):
         file_path = f"uploads/{stored_name}"
         size = format_size(total)
 
-    with connect() as conn:
+    with (nullcontext(connection) if connection is not None else connect()) as conn:
         cursor = conn.execute(
             """
             INSERT INTO documents (pet_id, name, kind, date, size, tag, file_path, mime_type, original_name)
@@ -808,6 +907,9 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.require_auth():
             return
         parsed = urlparse(self.path)
+        if parsed.path == "/api/integrations/status":
+            self.send_json(200, {} if DEMO else sync.status())
+            return
         if parsed.path == "/api/integrations":
             self.send_json(HTTPStatus.OK, {k: "off" if DEMO else sync.mode(k) for k in sync.SERVICES})
             return
@@ -870,7 +972,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         length = int(self.headers.get("Content-Length", "0"))
-        if parsed.path == "/api/integrations/test":
+        if parsed.path in ("/api/integrations/test","/api/integrations/retry"):
             if self.headers.get_content_type() != "application/json" or length > 256:
                 self.send_json(400, {"ok":False,"message":"Invalid test request."})
                 return
@@ -881,12 +983,23 @@ class Handler(SimpleHTTPRequestHandler):
             if DEMO or payload not in [{"service":k} for k in sync.SERVICES]:
                 self.send_json(400, {"ok":False,"message":"Test unavailable."})
                 return
+            if parsed.path.endswith("/retry"):
+                service=payload["service"]
+                if sync.mode(service)!="sync":
+                    self.send_json(400, {"ok":False,"message":"Sync is off."})
+                elif not sync.run_sync(get_data,DATA_DIR,service):
+                    self.send_json(409, {"ok":False,"message":"Sync already in progress."})
+                else:
+                    self.send_json(200, {"ok":True,"status":sync.status()})
+                return
             ok, message = sync.connection_test(payload["service"])
             self.send_json(200 if ok else 400, {"ok":ok,"message":message})
             return
         try:
             content_type = self.headers.get("Content-Type", "")
-            if parsed.path == "/api/documents" and content_type.startswith("multipart/form-data"):
+            if parsed.path == "/api/records" and content_type.startswith("multipart/form-data"):
+                save_record_form(parse_multipart(self.headers, self.rfile.read(length)))
+            elif parsed.path == "/api/documents" and content_type.startswith("multipart/form-data"):
                 form = parse_multipart(self.headers, self.rfile.read(length))
                 save_document_upload(form)
             elif parsed.path == "/api/pets" and content_type.startswith("multipart/form-data"):
@@ -912,7 +1025,9 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             content_type = self.headers.get("Content-Type", "")
             parts = parsed.path.strip("/").split("/")
-            if len(parts) == 3 and parts[:2] == ["api", "pets"] and content_type.startswith("multipart/form-data"):
+            if len(parts) == 3 and parts[:2] == ["api", "records"] and content_type.startswith("multipart/form-data"):
+                save_record_form(parse_multipart(self.headers, self.rfile.read(length)), int(parts[2]))
+            elif len(parts) == 3 and parts[:2] == ["api", "pets"] and content_type.startswith("multipart/form-data"):
                 form = parse_multipart(self.headers, self.rfile.read(length))
                 save_pet_form(form, parts[2])
             else:

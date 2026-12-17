@@ -4,9 +4,9 @@
   const I = window.Icon;
 
   // ---------- SCHEDULE ----------
-  function Schedule({ go, openModal, removeItem }) {
+  function Schedule({ go, openModal, removeItem, act, initialView }) {
     const D = window.DATA, U = window.U;
-    const [view, setView] = useState('upcoming');
+    const [view, setView] = useState(initialView||'upcoming');
     const [selected, setSelected] = useState(D.today);
     const [year, month] = selected.split('-').map(Number);
     const first = new Date(year, month-1, 1).getDay();
@@ -26,7 +26,7 @@
     }
     for (const v of D.visits) {
       add(v.date,v.petId,v.title,'Visit','sage',!v.upcoming,
-        [v.time,v.kind,v.with,v.place,v.totalCost].filter(Boolean).join(' · '),{visit:v});
+        [v.time,v.kind,v.with,v.place,v.totalCost].filter(Boolean).join(' · '),{visit:v,careKey:'visit-'+v.id});
     }
     for (const c of D.care) {
       if (c.key.startsWith('visit-')) continue;
@@ -34,7 +34,7 @@
       const type = reminder?'Reminder':c.key.startsWith('v-')?'Vaccine due':'Medication';
       add(c.due,c.petId,c.title,type,type==='Medication'?'coral':'amber',false,
         [c.snooze?'Snoozed until '+U.fmtDate(c.snooze):c.status,reminder?.detail].filter(Boolean).join(' · '),
-        reminder ? {reminder} : {tab:'health'});
+        reminder ? {reminder,careKey:c.key} : {tab:'health',careKey:c.key});
     }
     for (const entry of D.log) {
       const [date,time] = entry.happened.split('T');
@@ -53,10 +53,11 @@
       if (!byDay.has(e.date)) byDay.set(e.date,[]);
       byDay.get(e.date).push(e);
     }
-    const list = events.filter(e=>view==='day'?e.date===selected:view==='month'?e.date.startsWith(key):
+    const dueKeys=new Set(D.care.filter(c=>!c.snooze&&c.days<=0).map(c=>c.key));
+    const list = events.filter(e=>view==='due'?dueKeys.has(e.careKey):view==='day'?e.date===selected:view==='month'?e.date.startsWith(key):
       view==='history'?e.history:!e.history && e.date>=D.today)
       .sort((a,b)=>view==='history'?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
-    const tabs = {day:'Day', month:'Month', upcoming:'Upcoming', history:'History'};
+    const tabs = {due:'Due now',day:'Day', month:'Month', upcoming:'Upcoming', history:'History'};
     const dateForNew = view==='day'?selected:undefined;
     return <div className="content rise">
       <div className="grid sched-2col" style={{gridTemplateColumns:'minmax(0,1fr) minmax(0,1.15fr)',alignItems:'start'}}>
@@ -96,13 +97,13 @@
           <div className="tabs">{Object.entries(tabs).map(([id,name])=>
             <button key={id} aria-pressed={id===view} className={'tab'+(id===view?' on':'')} onClick={()=>setView(id)}>{name}</button>)}</div>
           <div className="card pad" aria-live="polite">
-            <h3>{view==='day'?U.fmtDate(selected,{long:true}):view==='month'?heading:view==='history'?'All history':'Today and upcoming'}</h3>
+            <h3>{view==='due'?'Due now ('+list.length+')':view==='day'?U.fmtDate(selected,{long:true}):view==='month'?heading:view==='history'?'All history':'Today and upcoming'}</h3>
             <div className="care-actions" style={{margin:'12px 0'}}>
-              <button className="btn primary sm" onClick={()=>openModal('visit',null,dateForNew)}>Book visit</button>
+              <button className="btn primary sm" onClick={()=>openModal('visit',null,dateForNew)}>Add appointment</button>
               <button className="btn ghost sm" onClick={()=>openModal('reminder',null,dateForNew)}>Add reminder</button>
-              {view==='day' && <button className="btn ghost sm" onClick={()=>openModal('record',null,selected)}>Log record</button>}
+              {view==='day' && <button className="btn ghost sm" onClick={()=>openModal('record',null,selected)}>Add record</button>}
             </div>
-            {!list.length && <p className="muted">{view==='day'?'No entries for this date.':view==='month'?'No entries this month.':view==='history'?'No past visits or recorded care yet.':'No upcoming care.'}</p>}
+            {!list.length && <p className="muted">{view==='due'?'Nothing due right now.':view==='day'?'No entries for this date.':view==='month'?'No entries this month.':view==='history'?'No past visits or recorded care yet.':'No upcoming care.'}</p>}
             {list.map((e,i)=>{
               const p=D.pets.find(p=>p.id===e.pet);
               return <article key={e.date+'-'+i+'-'+e.title} className="agenda-row">
@@ -118,7 +119,11 @@
                     <button className="btn ghost sm" onClick={()=>openModal('visit',e.visit)}>Edit visit</button>
                     <button className="btn ghost sm" onClick={()=>removeItem('/api/visits/'+e.visit.id,'Delete "'+e.title+'"?')}>Delete visit</button>
                   </>}
-                  {e.reminder && <button className="btn ghost sm" onClick={()=>openModal('reminder',e.reminder)}>Edit reminder</button>}
+                  {e.reminder && !e.reminder.snooze && <>
+                    <button className="btn ghost sm" onClick={()=>act({action:'complete',id:e.reminder.id,due:e.reminder.due})}>Complete</button>
+                    <button className="btn ghost sm" onClick={()=>act({action:'snooze',id:e.reminder.id,due:e.reminder.due})}>Snooze 7 days</button>
+                  </>}
+                  {e.reminder && <button className="btn ghost sm" onClick={()=>openModal('reminder',e.reminder)}>Reschedule</button>}
                   {e.tab && p && <button className="btn ghost sm" onClick={()=>go('pet',p.id,e.tab)}>{e.tab==='health'?'Vaccines & meds':'Medical records'}</button>}
                 </div>
               </article>;
@@ -149,7 +154,7 @@
                   <b style={{ fontFamily: 'var(--disp)', fontSize: 17, fontWeight: 700, display: 'block', lineHeight: 1.2 }}>{v.name}</b>
                   <span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 600, display: 'block', marginTop: 2 }}>{v.contact}</span>
                 </div>
-                {v.primary && <span className="pill sage" style={{ marginLeft: 'auto' }}>Primary</span>}
+                {D.pets.some(p=>p.vetId===v.id) && <span className="pill sage" style={{ marginLeft: 'auto' }}>Primary · {D.pets.filter(p=>p.vetId===v.id).map(p=>p.name).join(', ')}</span>}
                 {v.emergency && <span className="pill coral" style={{ marginLeft: 'auto' }}>24/7</span>}
               </div>
               <div className="rowlist" style={{ marginBottom: 14 }}>
@@ -184,10 +189,10 @@
       <div className="content rise">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, gap: 12, flexWrap: 'wrap' }}>
           <div className="tabs">
-            <button className={'tab' + (pf === 'all' ? ' on' : '')} onClick={() => setPf('all')}>All pets</button>
-            {D.pets.map(p => <button key={p.id} className={'tab' + (pf === p.id ? ' on' : '')} onClick={() => setPf(p.id)}>{p.name}</button>)}
+            <button aria-pressed={pf==='all'} className={'tab' + (pf === 'all' ? ' on' : '')} onClick={() => setPf('all')}>All pets</button>
+            {D.pets.map(p => <button key={p.id} aria-pressed={pf===p.id} className={'tab' + (pf === p.id ? ' on' : '')} onClick={() => setPf(p.id)}>{p.name}</button>)}
           </div>
-          <button className="btn primary" onClick={() => openModal('upload')}><I name="plus" size={16} /> Upload</button>
+          <button className="btn primary" onClick={() => openModal('upload',null,undefined,pf==='all'?'':pf)}><I name="plus" size={16} /> Upload document</button>
         </div>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' }}>
           {shown.map((d, i) => {

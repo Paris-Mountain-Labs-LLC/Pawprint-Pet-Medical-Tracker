@@ -105,6 +105,7 @@
             <span style={{ width: 18, height: 0, borderTop: '2px dashed #5E9C7C', display: 'inline-block', opacity: .6 }}></span>
             Healthy range {pet.weightRange[0]}–{pet.weightRange[1]} {pet.weightUnit}
           </div>}
+          <p className="weight-summary">Latest reading on {U.fmtDate(w[w.length-1].date)} · {delta===0?'No change':(delta>0?'Up ':'Down ')+Math.abs(delta).toFixed(2)+' '+pet.weightUnit} since {U.fmtDate(w[0].date)}</p>
           <window.WeightChart data={w} range={range} color={pet.accent} unit={pet.weightUnit} />
         </div>
 
@@ -195,13 +196,13 @@
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <p className="muted" style={{ fontSize: 13.5, fontWeight: 600 }}>{docs.length} files · lab results, imaging & certificates</p>
-          <button className="btn primary" onClick={() => openModal('upload')}><I name="plus" size={16} /> Upload</button>
+          <button className="btn primary" onClick={() => openModal('upload')}><I name="plus" size={16} /> Upload document</button>
         </div>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' }}>
           {docs.map((d, i) => {
             const fileUrl = d.filePath ? `/api/documents/${d.id}/file` : '';
             return (
-              <div key={i} className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div id={"document-"+d.id} tabIndex={-1} key={d.id} className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div className="itile blue" style={{ width: 44, height: 44 }}><I name={icon(d.kind)} size={21} /></div>
                   <span className="pill gray">{d.tag}</span>

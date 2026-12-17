@@ -387,3 +387,70 @@ body:has(.vx[open]){overflow:hidden}
  .vx-header .btn{padding:9px 10px;font-size:14px}
  .vx-header{gap:6px}
 }
+
+/* Shared interaction and reading styles */
+:root{--muted:#706250;--coral:#b63f24;--coral-d:#96341d;--sage:#3f765a;--sage-d:#2b6348;--amber-d:#805008;--blue:#496187}
+.sidebar{overflow-y:auto}
+.sidebar>*{flex-shrink:0}
+:where(button,a,summary,input,textarea,select,[tabindex]):focus-visible,.search:focus-within,.btn:focus-within,.input:focus-visible{outline:3px solid #125991!important;outline-offset:3px}
+:where(button,a,summary,input,textarea,select,[tabindex]){scroll-margin-block:100px 24px}
+.search input:focus-visible{outline:none!important}
+input::placeholder,textarea::placeholder{color:#706250;opacity:1}
+.clear-query{background:white;border:0;color:#953519;font-weight:700;padding:6px}
+.search{min-width:0}
+.search input{flex:1}
+.btn,.iconbtn,.tab,.navitem,.spet{min-height:40px}
+.iconbtn{min-width:40px}
+.btn{white-space:normal}
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.form-dialog{border:0;background:transparent;max-width:96vw;max-height:96dvh;margin:auto;overflow:visible}
+.form-dialog::backdrop{background:rgba(45,37,30,.55)}
+.form-dialog .modal{width:min(550px,94vw);max-height:90dvh;overscroll-behavior:contain}
+.form-row{display:flex;gap:12px}
+.form-row .field,.modal .field{min-width:0}
+.form-options{border:1px solid #c6b9a7;border-radius:14px;padding:12px 15px;margin:10px 0 16px;min-width:0;font-size:14px}
+.form-options label{padding:8px 0;display:block;cursor:pointer;overflow-wrap:anywhere}
+.form-options input[type=checkbox]{width:19px;height:19px;accent-color:var(--coral);vertical-align:middle}
+.form-options legend{font-weight:700;padding:0 5px}
+.form-info,.weight-summary,.sync-info,.pet-management{margin:12px 0;padding:14px 16px;background:#f6f1e9;border-radius:14px;font-size:14px;color:var(--ink)}
+.sync-info p{margin:6px 0}
+.pet-management summary{cursor:pointer}
+.pet-management button{margin-top:12px;color:var(--coral-d)}
+.modal .input{border-color:#968977}
+.modal .field label{color:var(--ink2);font-size:14px}
+.modal [role=alert]{padding:12px;background:var(--coral-soft);border-radius:10px}
+body:has(.form-dialog[open]),body:has(.sidebar.open){overflow:hidden}
+.care-notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#284f3d;color:white;padding:12px 18px;border-radius:14px;z-index:50;max-width:95vw}
+.card,.care-row,.lrow,.meta,.tlbody,.grid>*{min-width:0;overflow-wrap:anywhere}
+.tab.on,.tab[aria-pressed=true]{font-weight:800}
+:is(.tlrow,.card)[tabindex="-1"]:focus{outline:3px solid #125991;outline-offset:2px}
+@media(max-width:1100px){
+ .topbar{flex-wrap:wrap;gap:9px;padding:12px 16px}
+ .topbar .search{display:flex;order:5;flex:1 0 100%;max-width:100%;padding:6px 12px;min-height:44px}
+ .topbar .search input{width:100%;font-size:16px}
+ :where(button,a,summary,input,textarea,select,[tabindex]){scroll-margin-top:150px}
+ .pethero-body{flex-wrap:wrap}
+ .grid[style*="minmax(320px"]{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))!important}
+}
+@media(max-width:900px){
+ .sidebar:not(.open){visibility:hidden}
+ .btn,.iconbtn,.spet,.navitem,.tab,.calendar-tools .iconbtn{min-height:44px}
+ .iconbtn,.calendar-tools .iconbtn{min-width:44px}
+ .sidebar .btn{justify-content:center}
+}
+@media(max-width:560px){
+ .form-row{display:block}
+ .modal .input{font-size:16px}
+ .topbar .ttl{overflow:hidden}
+ .topbar .sp{display:none}
+ .topbar .btn.primary{min-width:44px;justify-content:center}
+ .card.pad>div[style*="display: flex"],.tlbody>div,.pethero-info,.modal-h{flex-wrap:wrap}
+ .tabs{flex-wrap:wrap;overflow:visible}
+ .pethero-actions .btn{padding:8px;font-size:13px}
+ .calendar-tools{flex-wrap:wrap}
+ .form-dialog .modal{width:94vw}
+ .form-options input[type=file]{max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

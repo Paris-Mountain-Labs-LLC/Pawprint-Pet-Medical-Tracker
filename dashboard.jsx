@@ -58,7 +58,8 @@
                 {nextVisit ? <> and {petById(nextVisit.petId)?.name}'s {nextVisit.title.toLowerCase()} is {nextDays===0?'today':nextDays===1?'tomorrow':'in '+nextDays+' days'}.</> : <>.</>}
               </p>
               <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
-                <button className="btn primary" onClick={() => openModal('record')}><I name="plus" size={16} /> Log a record</button>
+                {dueCount>0&&<button className="btn primary" onClick={()=>go('schedule',null,'due')}>Due now ({dueCount})</button>}
+                <button className={dueCount?'btn ghost':'btn primary'} onClick={() => openModal('record')}><I name="plus" size={16} /> Add record</button>
                 <button className="btn ghost" onClick={() => go('schedule')}><I name="calendar" size={16} /> View schedule</button>
               </div>
             </div>
@@ -158,13 +159,6 @@
                   <div className="meta"><b>Documents</b><span>{Object.values(D.documents || {}).reduce((total, rows) => total + rows.length, 0)} files stored</span></div>
                   <button className="link" onClick={() => go('documents')} style={{ border: 'none', background: 'none', color: 'var(--coral)', fontWeight: 700, fontSize: 13 }}>Open</button></div>
               </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-                <a className="btn ghost sm" href="/api/export/json" style={{ flex: 1, justifyContent: 'center' }}><I name="download" size={15} /> Export JSON</a>
-                <a className="btn ghost sm" href="/api/export/sqlite" style={{ flex: 1, justifyContent: 'center' }}><I name="download" size={15} /> Backup DB</a>
-              </div>
-              <p className="muted" style={{ fontSize: 12.5, marginTop: 10, lineHeight: 1.45 }}>
-                Exports contain private records. Use a full backup to include attachments.
-              </p>
             </div>
           </div>
         </div>

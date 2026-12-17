@@ -2,10 +2,10 @@
   const {useState} = React;
   window.CareList = function CareList({go,openModal,removeItem,act}) {
     const d = window.DATA;
-    const [filter,setFilter] = useState('All');
+    const [filter,setFilter] = useState(d.care.some(c=>!c.snooze&&c.days<=0)?'Due now':'All');
     const pet = id => d.pets.find(p=>p.id===id)?.name || 'Household';
-    const tabs = ['All','Overdue','Today','Next 30 days','Later','Snoozed','History'];
-    const rows = d.care.filter(c=>filter==='All' || c.status===filter ||
+    const tabs = ['Due now','All','Overdue','Today','Next 30 days','Later','Snoozed','History'];
+    const rows = d.care.filter(c=>filter==='All' || (filter==='Due now'&&!c.snooze&&c.days<=0) || c.status===filter ||
       (filter==='Next 30 days' && c.status==='Soon') || (filter==='Later' && c.status==='Upcoming'));
     return <section className="card pad">
       <window.CardHead title="Care schedule" action="Add reminder" onAction={()=>openModal('reminder')}/>

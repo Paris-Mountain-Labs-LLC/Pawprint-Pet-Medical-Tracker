@@ -40,6 +40,12 @@ To use a custom login, create an untracked private.env (permissions 600) with PE
 
 Use the arrows to browse months or jump to a date. Select a day to see its entries and prefill dates for a visit, reminder or medical record. **Today** returns to the household date. **History** lists past visits, records, vaccinations and logged care across all months. Select a date in the list to return to that day. Overdue reminders remain due until completed.
 
+The Schedule badge opens Due now when care is outstanding. Complete, snooze or reschedule reminders there. Adding an appointment saves it in Pawprint. Contact the clinic separately to book it.
+
+New weight readings are converted to the pet’s profile unit. Existing values stay unchanged. Use Edit record to link previously uploaded files. Pawprint no longer guesses which reports belong to a visit. Settings contains household backup options.
+
+Run `node test_accessibility.cjs` to check form labels and pet selection. Run `python3.12 -B -m unittest` for the server tests.
+
 The Schedule works locally with no external accounts. To run the calendar component tests with development dependencies installed, use `node test_schedule.cjs`.
 
 ## Optional integrations

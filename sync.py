@@ -152,27 +152,71 @@ def home(items,names,state,save):
             save()
 
 
+_run_lock = threading.Lock()
+_status_lock = threading.Lock()
+_status = {}
+_next_check = None
+
+
+def status():
+    with _status_lock:
+        return {key:dict(_status.get(key, {}), nextCheck=_next_check)
+                for key in SERVICES if mode(key) == "sync"}
+
+
+def run_sync(get_data, root, requested=None):
+    if not _run_lock.acquire(blocking=False):
+        return False
+    try:
+        path = root/"integration-state.json"
+        def save():
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(state))
+            tmp.replace(path)
+        for key, fn in (("google",calendar),("home",home)):
+            if mode(key)!="sync" or (requested and key!=requested):
+                continue
+            with _status_lock:
+                row=_status.setdefault(key,{})
+                row.update(running=True)
+            try:
+                data=get_data()
+                if data["demo"]:
+                    continue
+                items=[i for i in data["care"] if not i["snooze"]]
+                names={p["id"]:p["name"] for p in data["pets"]}
+                state=json.loads(path.read_text()) if path.exists() else {}
+                fn(items,names,state,save)
+                count=len(items) if key=="google" else sum(i["days"]<=30 for i in items)
+                with _status_lock:
+                    row.update(lastSuccess=int(time.time()),count=count,error=None)
+            except Exception as exc:
+                auth=getattr(exc,"code",None) in (401,403) or (key=="google" and getattr(exc,"code",None)==400)
+                message=("Check authorization and permissions in the setup guide, then retry." if auth else
+                         "Check the service address and network, then retry." if isinstance(exc,(error.URLError,TimeoutError)) else
+                         "Check service availability and local storage, then retry.")
+                with _status_lock:
+                    row.update(error=message)
+                print(key,"sync failed",type(exc).__name__)
+            finally:
+                with _status_lock:
+                    row.update(running=False)
+        return True
+    finally:
+        _run_lock.release()
+
+
 def worker(get_data,root):
-    path = root/"integration-state.json"
-    def save():
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(state))
-        tmp.replace(path)
+    global _next_check
     while True:
         try:
             backup.snapshot(root)
-            data=get_data()
-            state=json.loads(path.read_text()) if path.exists() else {}
-            if not data["demo"]:
-                items=[i for i in data["care"] if not i["snooze"]]
-                names={p["id"]:p["name"] for p in data["pets"]}
-                for fn in (calendar,home):
-                    try:
-                        fn(items,names,state,save)
-                    except Exception as exc:
-                        print(fn.__name__, "sync failed",type(exc).__name__)
         except Exception as exc:
-            print("Backup or schedule error",type(exc).__name__)
+            print("Backup failed",type(exc).__name__)
+        while not run_sync(get_data,root):
+            time.sleep(1)
+        with _status_lock:
+            _next_check=int(time.time())+900
         time.sleep(900)
 
 
