@@ -29,3 +29,13 @@ for(const id of ['google','home']) {
   }
 }
 console.log('Integration card actions, setup guides, demo mode and test buttons passed');
+
+{
+  const source = fs.readFileSync('App.jsx','utf8').replace('  function App() {','  window.About=About; function App() {');
+  Function('React','window',transformSync(source,{loader:'jsx'}).code)(React,window);
+  const view=demo=>html(React.createElement(window.About,{version:'v0.1.0-beta.1',demo}));
+  assert.ok(view(false).includes('v0.1.0-beta.1'));
+  assert.ok(view(false).includes('Check for updates'));
+  assert.ok(!view(true).includes('Check for updates'));
+  console.log('PASS installed version and manual update controls');
+}

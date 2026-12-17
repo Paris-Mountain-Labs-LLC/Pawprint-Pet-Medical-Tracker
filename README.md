@@ -1,12 +1,38 @@
 # Pawprint Pet Medical Tracker
 
+[![Install with Docker](https://img.shields.io/badge/Install-Docker-1261A0?logo=docker&logoColor=white)](#installation)
+[![MIT license](https://img.shields.io/badge/License-MIT-176951)](LICENSE)
+[![Beta release](https://img.shields.io/github/v/release/joellindstrom/Pawprint-Pet-Medical-Tracker?include_prereleases&label=release)](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/releases)
+[![Clean installation](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/actions/workflows/clean.yml/badge.svg?branch=main)](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/actions/workflows/clean.yml)
+
+[Website](https://joellindstrom.github.io/Pawprint-Pet-Medical-Tracker/) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
 Pawprint keeps a complete medical record for each pet in your household. Save visit notes and lab reports, track medication doses and vaccination dates, and prepare a PDF for a new vet or groomer. The app runs on your computer and stores your household’s records in a Docker volume.
 
 [Installation](#installation) · [Using Pawprint](#using-pawprint) · [Vet reports](#vet-record-pdf) · [Connect an AI assistant](MCP.md) · [Backups](#backup-and-restore) · [Optional demo](#optional-demo)
 
 ## Installation
 
-### 1. Get the app
+### Install the beta with Docker
+
+Install Docker with Compose 2.24 or newer. Download [compose.images.yaml](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/releases/download/v0.1.0-beta.1/compose.images.yaml) into an empty folder and rename it to **compose.yaml**. Open a terminal in that folder and run the following commands. Docker chooses the Linux AMD64 or ARM64 image for your computer.
+
+```sh
+docker compose -p pawprint-test up -d
+docker compose -p pawprint-test exec pawprint cat /data/login-password
+```
+
+Open [Pawprint](http://127.0.0.1:8082) and sign in as **owner**. The second command prints the password. If the container is still starting, repeat that command. See [Using Pawprint](#using-pawprint) for your first steps. Download the [source ZIP](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.1.0-beta.1.zip) too if you need the optional integration setup or restore scripts.
+
+### Check for updates
+
+Choose **About Pawprint → Check for updates**. The server contacts GitHub only when you request a check. GitHub receives the network request without any household records. Beta installations include newer betas. No update is installed automatically.
+
+[Back up your records and uploads](#backup-and-restore) before upgrading. Keep the same Compose project name, environment settings and volume. For an image installation, replace **compose.yaml** with the new release’s image file, then run `docker compose -p pawprint-test pull pawprint` and `docker compose -p pawprint-test up -d`. If you use MCP, also pull the mcp service and restart your client. For a source installation, update the source and repeat the build below.
+
+### Build from source
+
+#### 1. Get the app
 
 Install and start Docker Desktop, or use Docker Engine with Docker Compose 2.24 or newer. On GitHub, select **Code → Download ZIP**, extract the archive and open Terminal or PowerShell in the folder containing `compose.yaml`. If you have Git, you can instead run these commands.
 
@@ -15,7 +41,7 @@ git clone https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker.git
 cd Pawprint-Pet-Medical-Tracker
 ```
 
-### 2. Start Pawprint
+#### 2. Start Pawprint
 
 ```sh
 docker compose -p pawprint-test up -d --build
@@ -23,7 +49,7 @@ docker compose -p pawprint-test up -d --build
 
 Keep using the same project name for all commands. Despite its name, `pawprint-test` starts an empty household for your own records. Changing the project name points Pawprint at a different volume.
 
-### 3. Find your password
+#### 3. Find your password
 
 The first time Pawprint starts, it generates a password and saves it **inside the container’s data volume**. Run this command in the same terminal, from the same folder.
 
@@ -33,7 +59,7 @@ docker compose -p pawprint-test exec pawprint cat /data/login-password
 
 The line printed below the command is your password. Copy just that line and save it in a password manager. You can repeat the command to retrieve the same password. If startup is still in progress, run `docker compose -p pawprint-test ps` and retry once the service is running.
 
-### 4. Sign in
+#### 4. Sign in
 
 Open [Pawprint on this computer](http://127.0.0.1:8082). At the browser prompt, enter **owner** as the username and paste the password from step 3. You do not need a Google or GitHub login to use the app.
 

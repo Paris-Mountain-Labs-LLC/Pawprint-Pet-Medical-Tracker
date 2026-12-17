@@ -16,7 +16,15 @@ The app address at `http://127.0.0.1:8082` is for the browser. Do not enter it a
 ## Set up the connection
 
 1. Follow the [installation guide](README.md#installation). Start Pawprint and add a pet. Leave Docker running.
-2. In the same folder as `compose.yaml`, build the optional server once. Repeat the build after updating Pawprint.
+2. In the same folder as `compose.yaml`, run the command for your installation. Repeat after an update.
+
+**Prebuilt image**
+
+```sh
+docker compose -p pawprint-test pull mcp
+```
+
+**Source checkout**
 
 ```sh
 docker compose -p pawprint-test build mcp
