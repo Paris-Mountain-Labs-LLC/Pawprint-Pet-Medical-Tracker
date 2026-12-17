@@ -353,7 +353,7 @@
     },[data,modal]);
     if(failed)return <main className="card pad welcome">Unable to load records. <button className="btn ghost" onClick={()=>location.reload()}>Retry</button></main>;
     if(!loading && !D.pets.length)return <main className="card pad welcome">
-      <h1>Welcome to Pawprint Pet Health Tracker</h1><p>Set up your household and add your first pet. Everyone who can open this installation shares its records.</p>
+      <h1>Welcome to Pawprint Pet Medical Tracker</h1><p>Set up your household and add your first pet. Everyone who can open this installation shares its records.</p>
       <button className="btn ghost" onClick={()=>openModal('household',D.household)}>Edit household</button>
       <button className="btn primary" onClick={()=>openModal('pet')}>Add a pet</button>
       <details style={{marginTop:20}}><summary style={{cursor:"pointer"}}>Optional integrations</summary><Integrations /></details>
@@ -370,7 +370,7 @@
           {mobile&&<button className="btn ghost" onClick={closeMenu}>Close menu</button>}
           <div className="brand">
             <div className="mark"><I name="paw" size={23} color="#fff" /></div>
-            <div><div className="bt">Pawprint</div><div className="bs">Pet Health Tracker</div></div>
+            <div><div className="bt">Pawprint</div><div className="bs">Pet Medical Tracker</div></div>
           </div>
           <div className="navlbl">Menu</div>
           {NAV.map(n => (

@@ -1,8 +1,8 @@
-# Pawprint Pet Health Tracker
+# Pawprint Pet Medical Tracker
 
 Pawprint keeps a complete medical record for each pet in your household. Save visit notes and lab reports, track medication doses and vaccination dates, and prepare a PDF for a new vet or groomer. The app runs on your computer and stores your household’s records in a Docker volume.
 
-[Installation](#installation) · [Using Pawprint](#using-pawprint) · [Vet reports](#vet-record-pdf) · [Backups](#backup-and-restore) · [Optional demo](#optional-demo)
+[Installation](#installation) · [Using Pawprint](#using-pawprint) · [Vet reports](#vet-record-pdf) · [Connect an AI assistant](MCP.md) · [Backups](#backup-and-restore) · [Optional demo](#optional-demo)
 
 ## Installation
 
@@ -89,9 +89,13 @@ Open the preview, check all pages and download the PDF locally. The text view re
 
 The browser generates the file using local application assets. Pawprint sends no PDF to an outside service and creates no public link. Protect the downloaded copy. Document text uses a Latin font. If a character cannot be rendered, generation stops to avoid silently changing medical information.
 
+### Connect a local AI assistant
+
+The [optional MCP server](MCP.md) lets a compatible client look up medications, doses, reminders, appointments, vaccinations, weight trends and medical history. It runs on demand with read-only access. A standard install leaves it off.
+
 ### Use a report with an AI assistant
 
-Review the PDF and its attachments before uploading it to ChatGPT, Claude or Gemini. Try asking “List each vaccine and its recorded due date. Flag missing dates.” Check the answer against the original records. Uploading sends the file to your chosen provider. A direct connection requires separate setup.
+Review the PDF and its attachments before uploading it to ChatGPT, Claude or Gemini. Try asking “List each vaccine and its recorded due date. Flag missing dates.” Check the answer against the original records. Uploading sends the file to your chosen provider. For direct local access, follow the [MCP setup guide](MCP.md).
 
 ## Stop and restart
 

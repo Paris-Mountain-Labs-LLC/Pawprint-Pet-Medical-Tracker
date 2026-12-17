@@ -39,7 +39,7 @@ def receive(client_id, challenge):
             self.send_header("Referrer-Policy","no-referrer")
             self.end_headers()
             self.wfile.write(b'<script>history.replaceState(null,"","/")</script>'
-                             b'Pawprint Pet Health Tracker. Return to Terminal to see the result.')
+                             b'Pawprint Pet Medical Tracker. Return to Terminal to see the result.')
 
     with HTTPServer(("127.0.0.1",0),Callback) as server:
         redirect = f"http://127.0.0.1:{server.server_port}/callback"

@@ -16,3 +16,8 @@ jobs:
         run: docker compose config --quiet
       - name: Test two clean Docker containers
         run: python3 verify.py
+      - name: Check optional read-only MCP server and Docker client transport
+        run: |
+          python3 -m venv "$RUNNER_TEMP/mcp"
+          "$RUNNER_TEMP/mcp/bin/pip" install mcp==1.30.0
+          "$RUNNER_TEMP/mcp/bin/python" verify_mcp.py --docker
