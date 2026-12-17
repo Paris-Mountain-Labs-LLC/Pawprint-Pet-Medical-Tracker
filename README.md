@@ -151,7 +151,11 @@ Sign in as **owner** with the password printed by the second demo command. Stop 
 
 Run `python3 -m unittest -v` and `python3 verify.py` with Python 3.12+ and Docker. The latter builds a disposable image, starts two containers with networking disabled, checks authentication and data isolation, then removes the test containers and image. No host data is mounted.
 
-The browser bundle and third-party notices are included. To rebuild after editing JSX use `npm install --ignore-scripts` followed by `npm run build`. Docker only copies the runtime files. The Python service uses the standard library. This is a private beta. Check applicable code and artwork rights before redistribution.
+The browser bundle and third-party notices are included. To rebuild after editing JSX use `npm install --ignore-scripts` followed by `npm run build`. Docker only copies the runtime files. The Python service uses the standard library. Pawprint is in beta.
+
+## License
+
+Original Pawprint code is available under the [MIT License](LICENSE). Third-party components retain their own licenses. See [NOTICE.txt](NOTICE.txt). Artwork and screenshots are excluded from this code license.
 
 Developers can run the export acceptance tests with Node 22.12 or later and Poppler utilities installed. Run `npm run build` then `node test_vet_export.cjs`. Both bundle.js and the on-demand vet-pdf.js ship in the Docker image.
 

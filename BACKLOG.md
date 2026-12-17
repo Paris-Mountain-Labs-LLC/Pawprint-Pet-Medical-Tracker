@@ -2,7 +2,7 @@
 
 ## Export vet records as a shareable PDF
 
-**Status** · Implemented locally and tested with synthetic data. Live deployment pending. [GitHub issue #1](https://github.com/joellindstrom/pawprint/issues/1), reviewed December 16, 2026. The multi-pet selection requirement was added locally by Joel. The page grouping and selection behavior below are proposed design decisions.
+**Status** · Implemented and tested with synthetic data. Installed app files match the release build. [GitHub issue #1](https://github.com/joellindstrom/pawprint/issues/1), reviewed December 16, 2026. The multi-pet selection requirement was added locally by Joel. The page grouping and selection behavior below are proposed design decisions.
 
 ### Owner goal
 
@@ -49,7 +49,8 @@ Give a boarding facility, groomer or new veterinarian a polished, printable reco
 
 - [x] Test zero, one, several and all pets. With two selected, check both summaries, distinct histories, page order, attachment labels and global page totals.
 - [x] Remove a pet after selecting its certificate and private fields. Verify no trace of that pet remains in the preview, filename, metadata, attachments or downloaded text. Re-selecting it requires fresh consent for those fields.
-- [ ] Verify same-named pets stay separate by ID. Check keyboard operation, screen reader labels, focus visibility and mobile navigation.
+- [x] Verify same-named pets stay separate by ID.
+- [ ] Check keyboard operation, screen reader labels, focus visibility and mobile navigation.
 
 
 ### Verification notes
