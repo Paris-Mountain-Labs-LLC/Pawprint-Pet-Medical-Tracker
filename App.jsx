@@ -13,6 +13,7 @@
     { id: 'vets', label: 'Vet contacts', icon: 'vet' },
     { id: 'integrations', label: 'Integrations', icon: 'plug' },
     { id: 'settings', label: 'Settings', icon: 'lock' },
+    { id: 'about', label: 'About Pawprint', icon: 'info' },
   ];
   const PET_TABS = [
     { id: 'overview', label: 'Overview', icon: 'paw' },
@@ -22,7 +23,7 @@
     { id: 'food', label: 'Food & diet', icon: 'bowl' },
     { id: 'documents', label: 'Documents', icon: 'doc' },
   ];
-  const TITLES = { settings:['Settings','Household and backups'], integrations: ['Integrations', 'Optional connections for this household'], dashboard: ['Health Dashboard', 'Your household at a glance'], schedule: ['Schedule', 'Visits, reminders & due dates'], documents: ['Documents', 'All records & files'], vets: ['Vet Contacts', 'Care team & clinics'] };
+  const TITLES = { about:['About Pawprint','Version and updates'], settings:['Settings','Household and backups'], integrations: ['Integrations', 'Optional connections for this household'], dashboard: ['Health Dashboard', 'Your household at a glance'], schedule: ['Schedule', 'Visits, reminders & due dates'], documents: ['Documents', 'All records & files'], vets: ['Vet Contacts', 'Care team & clinics'] };
 
   const connections = [
     {id:'google',name:'Google Calendar',action:'See vet visits alongside your plans',
@@ -159,6 +160,41 @@
       <IntegrationCards health={health} retry={retry} modes={modes} busy={busy} results={results} test={test} help={setGuide} demo={window.DATA.demo}/>
       {guide && <SetupHelp service={guide} close={()=>setGuide(null)}/>}
     </>;
+  }
+
+  function About({version, demo}) {
+    const [busy,setBusy] = useState(false);
+    const [result,setResult] = useState(null);
+    const repo = 'https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker';
+    async function check() {
+      setBusy(true);
+      setResult(null);
+      try {
+        const response = await fetch(API_BASE+'/api/check-update', {method:'POST', headers:{'Content-Type':'application/json'}});
+        if (!response.ok) throw Error();
+        setResult(await response.json());
+      } catch {
+        setResult({error:true});
+      } finally {
+        setBusy(false);
+      }
+    }
+    return <div className="content grid">
+      <section className="card pad">
+        <h2>Pawprint Pet Medical Tracker</h2>
+        <p>Installed version <strong>{version || 'Unknown'}</strong></p>
+        <p>{demo ? 'Update checks are off for the demo.' : 'Check GitHub for newer releases, including betas while you run a beta. No household records are sent. Updates are installed manually.'}</p>
+        {!demo && <button type="button" className="btn primary" disabled={busy} onClick={check}>{busy?'Checking…':'Check for updates'}</button>}
+        <p role="status" aria-live="polite">{result && (result.error ? 'Could not reach GitHub. Try again later or open the release list.' :
+          !result.latest ? 'No matching releases found.' : result.available ?
+          <>Update available <a href={repo+'/releases/tag/'+result.latest} target="_blank" rel="noreferrer">{result.latest}</a>. Back up your records and uploads before upgrading.</> :
+          'You’re up to date. Latest release: '+result.latest)}</p>
+      </section>
+      <section className="card pad"><h2>Help and project links</h2>
+        <div className="care-actions">{[['User guide','#using-pawprint'],['Release notes','/releases'],['Report an issue','/issues/new/choose'],['MIT license','/blob/main/LICENSE']].map(([label,path])=>
+          <a className="btn ghost" key={label} href={repo+path} target="_blank" rel="noreferrer">{label}</a>)}</div>
+        <p>Use fictional examples in issue reports. Keep pet records and credentials private.</p>
+      </section></div>;
   }
 
   function App() {
@@ -416,6 +452,7 @@
           {search.trim()
             ? <SearchResults />
             : <>
+          {screen==='about'&&<About version={D.version} demo={D.demo}/>}
           {screen==='settings'&&<div className="content grid">
             <section className="card pad"><h2>Household</h2><p>{D.household.label}</p>
               <button className="btn ghost" onClick={()=>openModal('household',D.household)}>Edit household profile</button></section>

@@ -1,6 +1,7 @@
 // Inline stroke icon set. <Icon name="paw" size={20} />
 (function () {
   const P = {
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
     lock: '<path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
     house: '<path d="M3 11 12 3l9 8v10h-6v-7H9v7H3z"/>',
     plug: '<path d="M9 3v5m6-5v5M5 8h14M7 8v4a5 5 0 0 0 10 0V8m-5 9v4"/>',

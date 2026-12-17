@@ -21,6 +21,32 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 
+VERSION = "v0.1.0-beta.1"
+RELEASES_URL = "https://api.github.com/repos/joellindstrom/Pawprint-Pet-Medical-Tracker/releases?per_page=100"
+
+
+def version_key(tag):
+    match = re.fullmatch(r"v(\d{1,6})\.(\d{1,6})\.(\d{1,6})(?:-beta\.(\d{1,6}))?", tag)
+    if match:
+        major, minor, patch, beta = match.groups()
+        return (int(major), int(minor), int(patch), beta is None, int(beta or 0))
+
+
+def update_status(releases, installed=VERSION):
+    current = version_key(installed)
+    candidates = {}
+    for release in releases:
+        tag = release.get("tag_name", "")
+        key = version_key(tag)
+        if not key or release.get("draft"):
+            continue
+        if current[3] and (not key[3] or release.get("prerelease")):
+            continue
+        candidates[key] = tag
+    latest = max(candidates, default=None)
+    return {"latest": candidates.get(latest), "available": bool(latest and latest > current)}
+
+
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get("DATA_DIR", ROOT / "data"))
 DB_PATH = DATA_DIR / "pet_tracker.sqlite3"
@@ -375,6 +401,7 @@ def get_data():
                 record["files"] = len(record["documentIds"])
         return care.project({
             "demo": DEMO,
+            "version": VERSION,
             "timeZone": os.getenv("TZ") or None,
             "log": [dict(r) for r in conn.execute("SELECT * FROM care_log ORDER BY id DESC")],
             "household": household,
@@ -1012,6 +1039,18 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         length = int(self.headers.get("Content-Length", "0"))
+        if parsed.path == "/api/check-update":
+            if DEMO or length or self.headers.get_content_type() != "application/json":
+                self.send_json(400, {"error": True})
+                return
+            try:
+                releases = sync.send(RELEASES_URL, None, method="GET")
+                result = update_status(releases)
+            except (OSError, ValueError, TypeError, AttributeError):
+                self.send_json(502, {"error": True})
+                return
+            self.send_json(200, result)
+            return
         if parsed.path in ("/api/integrations/test","/api/integrations/retry"):
             if self.headers.get_content_type() != "application/json" or length > 256:
                 self.send_json(400, {"ok":False,"message":"Invalid test request."})
