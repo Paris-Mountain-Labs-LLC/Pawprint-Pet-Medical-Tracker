@@ -40,7 +40,7 @@
             <window.CardHead title="Weight" action="Full history" onAction={() => go('pet', pet.id, 'weight')} />
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginBottom: 4 }}>
               <span style={{ fontFamily: 'var(--disp)', fontSize: 30, fontWeight: 700 }}>{pet.weight}<span style={{ fontSize: 15, color: 'var(--muted)' }}> {pet.weightUnit}</span></span>
-              <span className="pill sage">Healthy range</span>
+              {Number.isFinite(pet.weight) && pet.weightRange?.length === 2 && pet.weightRange.every(Number.isFinite) && pet.weight >= pet.weightRange[0] && pet.weight <= pet.weightRange[1] && <span className="pill sage">Within range</span>}
             </div>
             {w.length ? <window.MiniSpark data={w} color={pet.accent} w={320} h={56} /> : <p className="muted" style={{ fontSize: 13.5 }}>No weight readings yet.</p>}
           </div>

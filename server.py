@@ -1,5 +1,6 @@
 import secrets
 import care
+import sync
 import re
 import base64
 import hmac
@@ -15,7 +16,7 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 
 ROOT = Path(__file__).resolve().parent
@@ -700,13 +701,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("X-Frame-Options","DENY")
         self.send_header("Referrer-Policy","no-referrer")
         self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-src blob:; object-src 'none'; base-uri 'none'")
         super().end_headers()
 
     def translate_path(self, path):
         parsed = urlparse(path)
         clean = unquote(parsed.path).lstrip("/")
-        if clean not in {"index.html", "illustration.png", "styles.css", "bundle.js", "NOTICE.txt"}:
+        if clean not in {"index.html", "illustration.png", "styles.css", "bundle.js", "vet-pdf.js", "NOTICE.txt"}:
             return str(ROOT / "missing-static-file")
         return str(ROOT / clean)
 
@@ -771,10 +772,10 @@ class Handler(SimpleHTTPRequestHandler):
         if not head_only:
             self.wfile.write(body)
 
-    def send_document_file(self, doc_id, download=False, head_only=False):
+    def send_document_file(self, doc_id, download=False, head_only=False, pet=None):
         with connect() as conn:
-            row = conn.execute("SELECT name, file_path, mime_type, original_name FROM documents WHERE id = ?", (doc_id,)).fetchone()
-        if not row or not row["file_path"]:
+            row = conn.execute("SELECT pet_id, name, file_path, mime_type, original_name FROM documents WHERE id = ?", (doc_id,)).fetchone()
+        if not row or not row["file_path"] or (pet is not None and row["pet_id"] != pet):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         source = (DATA_DIR / row["file_path"]).resolve()
@@ -807,6 +808,9 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.require_auth():
             return
         parsed = urlparse(self.path)
+        if parsed.path == "/api/integrations":
+            self.send_json(HTTPStatus.OK, {k: "off" if DEMO else sync.mode(k) for k in sync.SERVICES})
+            return
         if parsed.path == "/api/data":
             self.send_json(HTTPStatus.OK, get_data())
             return
@@ -824,7 +828,8 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if len(parts) == 4 and parts[:2] == ["api", "documents"] and parts[3] == "file":
             try:
-                self.send_document_file(int(parts[2]), download="download=1" in parsed.query)
+                self.send_document_file(int(parts[2]), download="download=1" in parsed.query,
+                                        pet=parse_qs(parsed.query, keep_blank_values=True).get("pet", [None])[0])
             except ValueError:
                 self.send_error(HTTPStatus.NOT_FOUND)
             return
@@ -850,7 +855,8 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if len(parts) == 4 and parts[:2] == ["api", "documents"] and parts[3] == "file":
             try:
-                self.send_document_file(int(parts[2]), download="download=1" in parsed.query, head_only=True)
+                self.send_document_file(int(parts[2]), download="download=1" in parsed.query, head_only=True,
+                                        pet=parse_qs(parsed.query, keep_blank_values=True).get("pet", [None])[0])
             except ValueError:
                 self.send_error(HTTPStatus.NOT_FOUND)
             return
@@ -864,6 +870,20 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         length = int(self.headers.get("Content-Length", "0"))
+        if parsed.path == "/api/integrations/test":
+            if self.headers.get_content_type() != "application/json" or length > 256:
+                self.send_json(400, {"ok":False,"message":"Invalid test request."})
+                return
+            try:
+                payload = json.loads(self.rfile.read(length))
+            except ValueError:
+                payload = None
+            if DEMO or payload not in [{"service":k} for k in sync.SERVICES]:
+                self.send_json(400, {"ok":False,"message":"Test unavailable."})
+                return
+            ok, message = sync.connection_test(payload["service"])
+            self.send_json(200 if ok else 400, {"ok":ok,"message":message})
+            return
         try:
             content_type = self.headers.get("Content-Type", "")
             if parsed.path == "/api/documents" and content_type.startswith("multipart/form-data"):
@@ -923,7 +943,7 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     if bool(AUTH_USER) != bool(AUTH_PASSWORD):
         raise SystemExit("Configure both sign-in fields or neither")
-    import backup, sync, threading
+    import backup, threading
     DATA_DIR = DATA_DIR.resolve()
     DATA_DIR.mkdir(mode=0o700,parents=True,exist_ok=True)
     if not AUTH_PASSWORD:

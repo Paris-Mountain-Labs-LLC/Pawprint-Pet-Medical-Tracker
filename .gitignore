@@ -31,3 +31,8 @@ restored/
 *.env.*
 *.sqlite3-*
 *.dump
+
+client_secret*.json
+pawprint-google.json
+credentials.json
+token.json

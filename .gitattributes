@@ -1,0 +1,3 @@
+# Generated browser assets contain literal font tables and whitespace.
+vet-pdf.js -diff -text linguist-generated=true
+bundle.js -diff -text linguist-generated=true

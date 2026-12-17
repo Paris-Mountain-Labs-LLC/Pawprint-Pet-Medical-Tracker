@@ -24,7 +24,7 @@
   const Input = p => <input className="input" {...p} />;
   const Select = ({ children, ...p }) => <select className="input" {...p}>{children}</select>;
 
-  function Body({ type, pet, item }) {
+  function Body({ type, pet, item, initialDate }) {
     if (type === 'pet') return (
       <>
         <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 18 }}>
@@ -56,8 +56,8 @@
       <>
         {!pet && <Field label="Pet" full><Select name="petId" defaultValue={item ? item.petId : undefined}>{window.DATA.pets.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>}
         {pet && <input type="hidden" name="petId" value={item ? item.petId || pet.id : pet.id} />}
-        <Row><Field label="Type"><Select name="type" defaultValue={item ? item.type : 'Wellness'}><option>Wellness</option><option>Vaccine</option><option>Lab</option><option>Illness</option><option>Dental</option><option>Surgery</option><option>Medication</option><option>Training</option><option>Pedigree</option><option>Registration</option></Select></Field>
-          <Field label="Date"><Input name="date" type="date" defaultValue={item ? item.date : window.DATA.today} /></Field></Row>
+        <Row><Field label="Type"><Select name="type" defaultValue={item ? item.type : 'Wellness'}><option>Wellness</option><option>Vaccine</option><option>Lab</option><option>Allergy</option><option>Illness</option><option>Dental</option><option>Surgery</option><option>Medication</option><option>Training</option><option>Pedigree</option><option>Registration</option></Select></Field>
+          <Field label="Date"><Input name="date" type="date" defaultValue={item ? item.date : initialDate || window.DATA.today} /></Field></Row>
         <Field label="Title" full><Input name="title" defaultValue={item ? item.title : ''} placeholder="e.g. Annual wellness exam" required /></Field>
         <Row><Field label="Vet / provider"><Input name="by" defaultValue={item ? item.by : ''} placeholder="Dr. Sarah Chen" /></Field>
           <Field label="Clinic"><Input name="place" defaultValue={item ? item.place : ''} placeholder="Clinic name" /></Field></Row>
@@ -74,7 +74,7 @@
         {pet && <input type="hidden" name="petId" value={item ? item.petId || pet.id : pet.id} />}
         <Row><Field label="Weight"><Input name="weight" type="number" step="0.1" defaultValue={item ? item.v : ''} placeholder="0.0" required /></Field>
           <Field label="Unit"><Select name="weightUnit"><option>kg</option><option>lb</option></Select></Field>
-          <Field label="Date"><Input name="date" type="date" defaultValue={item ? item.date : window.DATA.today} /></Field></Row>
+          <Field label="Date"><Input name="date" type="date" defaultValue={item ? item.date : initialDate || window.DATA.today} /></Field></Row>
         <Field label="Note (optional)" full><Input name="note" defaultValue={item ? item.note : ''} placeholder="e.g. weighed at home" /></Field>
       </>
     );
@@ -100,7 +100,7 @@
         <Row><Field label="Pet"><Select name="petId" defaultValue={item ? item.petId : undefined}>{window.DATA.pets.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           <Field label="Type"><Select name="kind" defaultValue={item ? item.kind : 'Wellness'}><option>Wellness</option><option>Dental</option><option>Grooming</option><option>Follow-up</option></Select></Field></Row>
         <Field label="Reason" full><Input name="title" defaultValue={item ? item.title : ''} placeholder="e.g. Annual wellness exam" required /></Field>
-        <Row><Field label="Date"><Input name="date" type="date" defaultValue={item ? item.date : ''} required /></Field><Field label="Time"><Input name="time" type="time" defaultValue={item ? item.time : ''} /></Field></Row>
+        <Row><Field label="Date"><Input name="date" type="date" defaultValue={item ? item.date : initialDate || ''} required /></Field><Field label="Time"><Input name="time" type="time" defaultValue={item ? item.time : ''} /></Field></Row>
         <Field label="Clinic / provider" full><Select name="place" defaultValue={item ? item.place : undefined}>{window.DATA.vets.map(v => <option key={v.id}>{v.name}</option>)}</Select></Field>
         <Field label="Next refill" full><Input name="refill" type="date" defaultValue={item?.refill||''}/></Field>
         <Field label="Expected cost" full><Input name="totalCost" defaultValue={item ? item.totalCost : ''} placeholder="$0.00" /></Field>
@@ -161,7 +161,7 @@
           <Field label="Kind"><Select name="kind" defaultValue={item ? item.kind : 'vaccine'}><option value="vaccine">Vaccine</option><option value="med">Medication</option><option value="visit">Visit</option><option value="Wellness">Wellness</option><option value="Dental">Dental</option><option value="Training">Training</option><option value="Pedigree">Pedigree</option></Select></Field></Row>
         <Field label="Title" full><Input name="title" defaultValue={item ? item.title : ''} placeholder="Rabies booster due" required /></Field>
         <Field label="Details" full><Input name="detail" defaultValue={item ? item.detail : ''} placeholder="Clinic, dose, or follow-up notes" /></Field>
-        <Row><Field label="Due date"><Input name="due" type="date" defaultValue={item ? item.due : window.DATA.today} /></Field>
+        <Row><Field label="Due date"><Input name="due" type="date" defaultValue={item ? item.due : initialDate || window.DATA.today} /></Field>
           <Field label="Repeat"><Select name="repeat" defaultValue={item?.repeat||'once'}>{['once','daily','weekly','monthly','yearly'].map(v=><option key={v}>{v}</option>)}</Select></Field></Row>
       </>
     );
@@ -188,7 +188,7 @@
     return (window.API_BASE || window.location.origin) + path;
   }
 
-  function AppModal({ type, pet, item, onClose, onSaved }) {
+  function AppModal({ type, pet, item, initialDate, onClose, onSaved }) {
     const baseCfg = CONFIG[type] || CONFIG.record;
     const cfg = item
       ? { ...baseCfg, title: type === 'upload' ? 'Edit document' : baseCfg.title.replace(/^(Add|Log|Book) /, 'Edit '), cta: 'Save changes' }
@@ -236,7 +236,7 @@
                   <b style={{ fontFamily: 'var(--disp)', fontSize: 20 }}>Saved!</b>
                   <p className="muted" style={{ fontSize: 14, marginTop: 4 }}>Your changes have been recorded.</p>
                 </div>
-              : <><Body type={type} pet={pet} item={item} />{error && <p className="muted" style={{ color: 'var(--coral-d)', fontSize: 13, marginTop: 12 }}>{error}</p>}</>}
+              : <><Body initialDate={initialDate} type={type} pet={pet} item={item} />{error && <p className="muted" style={{ color: 'var(--coral-d)', fontSize: 13, marginTop: 12 }}>{error}</p>}</>}
           </div>
           {!saved && (
             <div style={{ display: 'flex', gap: 10, padding: '0 22px 22px', justifyContent: 'flex-end' }}>

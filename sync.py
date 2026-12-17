@@ -4,6 +4,7 @@ import json
 import os
 import re
 import time
+import threading
 import uuid
 from datetime import date, datetime, timedelta
 from urllib import request, parse, error
@@ -31,7 +32,7 @@ def event(item, names):
     day = date.fromisoformat(item["due"])
     obj = {"summary":names.get(item["petId"],"Household")+" · "+item["title"],
            "start":{"date":str(day)}, "end":{"date":str(day+timedelta(days=1))},
-           "reminders":{"useDefault":False,"overrides":[{"method":"popup","minutes":n*1440} for n in (30,14,7)]}}
+           "reminders":{"useDefault":False,"overrides":[{"method":"popup","minutes":n*1440} for n in (28,14,7)]}}
     if item.get("time"):
         for fmt in ("%H:%M","%I:%M %p"):
             try:
@@ -47,15 +48,51 @@ def event(item, names):
     return obj
 
 
-def calendar(items,names,state,save):
-    keys = ["GOOGLE_"+k for k in ("CLIENT_ID","CLIENT_SECRET","REFRESH_TOKEN","CALENDAR_ID")]
-    if not all(os.getenv(key) for key in keys):
-        return
+SERVICES = {
+    "google": ("GOOGLE_CALENDAR_MODE", ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
+                                       "GOOGLE_REFRESH_TOKEN", "GOOGLE_CALENDAR_ID")),
+    "home": ("HA_MODE", ("HA_URL", "HA_TOKEN")),
+}
+test_lock = threading.Lock()
+
+
+def mode(service):
+    flag, keys = SERVICES[service]
+    value = os.getenv(flag, "off")
+    if os.getenv("DEMO") == "1" or value not in ("test", "sync"):
+        return "off"
+    if not all(os.getenv(k, "").strip() for k in keys):
+        return "incomplete"
+    if service == "home":
+        try:
+            url = parse.urlsplit(os.environ["HA_URL"])
+            if (url.scheme != "https" or not url.hostname or url.username is not None
+                    or url.query or url.fragment):
+                return "incomplete"
+        except ValueError:
+            return "incomplete"
+    return value
+
+
+def google_connection():
+    keys = SERVICES["google"][1]
     client,secret,refresh,cal = [os.environ[k] for k in keys]
     url = "https://www.googleapis.com/calendar/v3/calendars/"+parse.quote(cal,safe="")+"/events"
     fields = dict(client_id=client, client_secret=secret, refresh_token=refresh, grant_type="refresh_token")
     token = send("https://oauth2.googleapis.com/token",parse.urlencode(fields).encode())["access_token"]
-    cache = state.setdefault(hashlib.sha256((cal+refresh).encode()).hexdigest(),{})
+    return url, token, hashlib.sha256(("calendar:"+cal).encode()).hexdigest()
+
+
+def calendar(items,names,state,save):
+    if mode("google") != "sync":
+        return
+    url,token,account = google_connection()
+    # Preserve tracked events when the same calendar is reauthorized.
+    legacy = hashlib.sha256((os.environ["GOOGLE_CALENDAR_ID"]+os.environ["GOOGLE_REFRESH_TOKEN"]).encode()).hexdigest()
+    if legacy in state and account not in state:
+        state[account] = state.pop(legacy)
+        save()
+    cache = state.setdefault(account,{})
     pending = set(cache)
     for item in items:
         key = item["key"]
@@ -91,7 +128,9 @@ def calendar(items,names,state,save):
 
 
 def home(items,names,state,save):
-    url,token = os.getenv("HA_URL","").rstrip("/"), os.getenv("HA_TOKEN")
+    if mode("home") != "sync":
+        return
+    url,token = os.environ["HA_URL"].rstrip("/"), os.environ["HA_TOKEN"]
     if not url or not token:
         return
     if not url.startswith("https://"):
@@ -99,7 +138,7 @@ def home(items,names,state,save):
     rows = [{"title":names.get(c["petId"],"Household")+" · "+c["title"],"due":c["due"],"days":c["days"]}
             for c in items if c["days"]<=30]
     send(url+"/api/states/sensor.pawprint_care",{"state":str(len(rows)),
-         "attributes":{"friendly_name":"Pet care through 30 days","items":rows,"icon":"mdi:paw"}},token)
+         "attributes":{"friendly_name":"Pawprint Pet Care · Overdue and Next 30 Days","items":rows,"icon":"mdi:paw"}},token)
     service = os.getenv("HA_NOTIFY","")
     if not re.fullmatch("[a-z0-9_]+",service):
         return
@@ -135,3 +174,77 @@ def worker(get_data,root):
         except Exception as exc:
             print("Backup or schedule error",type(exc).__name__)
         time.sleep(900)
+
+
+def connection_test(service):
+    """One disposable record, independent of the household schedule and sync cache."""
+    if service not in SERVICES or mode(service) not in ("test","sync"):
+        return False, "Testing is off or setup is incomplete."
+    if not test_lock.acquire(blocking=False):
+        return False, "Another test is running. Try again shortly."
+    try:
+        return _probe(service)
+    except Exception:
+        # Never expose URLs, provider responses, or tokens to the browser.
+        return False, "Could not connect. Check credentials, permissions and network access."
+    finally:
+        test_lock.release()
+
+
+def _probe(service):
+    ident = uuid.uuid4().hex
+    google = service == "google"
+    if google:
+        url, token, _ = google_connection()
+        target = url + "/" + ident
+        item = dict(petId="sample", title="Connection test "+ident[:8],
+                    due=str(date.today()+timedelta(days=60)))
+        payload = event(item, {"sample":"Pawprint"})
+        payload.update(id=ident, visibility="private", transparency="transparent")
+        field, updated = "summary", payload["summary"]+" (verified)"
+        label = payload["summary"]
+    else:
+        label = "sensor.pawprint_test_"+ident
+        target = url = os.environ["HA_URL"].rstrip("/")+"/api/states/"+label
+        token = os.environ["HA_TOKEN"]
+        payload = {"state":"1","attributes":{"friendly_name":"Pawprint connection test",
+                   "items":[{"title":"Sample care","days":7,"due":str(date.today()+timedelta(days=7))}]}}
+        field, updated = "state", "0"
+    def missing():
+        try:
+            record = send(target,None,token,"GET")
+            return google and record.get("status") == "cancelled"
+        except error.HTTPError as exc:
+            exc.close()
+            if exc.code in (404,410):
+                return True
+            raise
+    if not missing():
+        return False, "Unexpected existing record. Nothing was changed."
+    passed = created = False
+    try:
+        send(url,payload,token)
+        created = True
+        if send(target,None,token,"GET").get(field) == payload[field]:
+            change = {"summary":updated} if google else {"state":updated,"attributes":{"items":[]}}
+            send(target,change,token,"PATCH" if google else "POST")
+            passed = send(target,None,token,"GET").get(field) == updated
+    except error.HTTPError as exc:
+        if not created and exc.code == 409:
+            return False, "Record conflict. Run the test again."
+    except Exception:
+        pass
+    try:
+        if created or not missing():
+            try:
+                send(target,None,token,"DELETE")
+            except error.HTTPError as exc:
+                if exc.code not in (404,410):
+                    raise
+        if not missing():
+            raise ValueError
+    except Exception:
+        return False, "Could not confirm cleanup. Check for "+label+"."
+    if not passed:
+        return False, "Write or read failed. Check permissions. No active test record remains."
+    return True, "Created, read, updated and removed the sample record."

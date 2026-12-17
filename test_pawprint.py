@@ -27,6 +27,10 @@ class Tests(unittest.TestCase):
         server.init_db()
         return server.get_data()
 
+    def test_google_popup_limits(self):
+        event = sync.event(dict(petId="test", due="2027-03-15", title="Test"), {})
+        self.assertEqual([r["minutes"] for r in event["reminders"]["overrides"]], [40320,20160,10080])
+
     def test_blank(self):
         d=server.get_data()
         for field in ("pets","visits","reminders","meds","documents","records","log","care","vaccines","vets"):
@@ -100,6 +104,9 @@ class Tests(unittest.TestCase):
             os.environ.update(GOOGLE_CLIENT_ID="test",GOOGLE_CLIENT_SECRET="test",
                 GOOGLE_REFRESH_TOKEN="test",GOOGLE_CALENDAR_ID="demo",HA_URL="https://home.invalid",
                 HA_TOKEN="test",HA_NOTIFY="phone")
+            run()
+            http.assert_not_called()
+            os.environ.update(GOOGLE_CALENDAR_MODE="sync",HA_MODE="sync")
             run()
             self.assertEqual(sum("/notify/" in c.args[0] for c in http.call_args_list),3)
             http.reset_mock()

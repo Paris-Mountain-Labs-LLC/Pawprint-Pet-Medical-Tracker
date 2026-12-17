@@ -11,6 +11,7 @@
     { id: 'schedule', label: 'Schedule', icon: 'calendar' },
     { id: 'documents', label: 'Documents', icon: 'doc' },
     { id: 'vets', label: 'Vet contacts', icon: 'vet' },
+    { id: 'integrations', label: 'Integrations', icon: 'plug' },
   ];
   const PET_TABS = [
     { id: 'overview', label: 'Overview', icon: 'paw' },
@@ -20,7 +21,115 @@
     { id: 'food', label: 'Food & diet', icon: 'bowl' },
     { id: 'documents', label: 'Documents', icon: 'doc' },
   ];
-  const TITLES = { dashboard: ['Health Dashboard', 'Your household at a glance'], schedule: ['Schedule', 'Visits, reminders & due dates'], documents: ['Documents', 'All records & files'], vets: ['Vet Contacts', 'Care team & clinics'] };
+  const TITLES = { integrations: ['Integrations', 'Optional connections for this household'], dashboard: ['Health Dashboard', 'Your household at a glance'], schedule: ['Schedule', 'Visits, reminders & due dates'], documents: ['Documents', 'All records & files'], vets: ['Vet Contacts', 'Care team & clinics'] };
+
+  const connections = [
+    {id:'google',name:'Google Calendar',action:'See vet visits alongside your plans',
+     text:'Add appointments, vaccinations and medication reminders to a separate Pawprint calendar. Changes you make in Pawprint appear there automatically.',
+     sample:'Calendar alerts',example:'28, 14 and 7 days before care is due',
+     test:'Creates and removes a private sample event 60 days from now. It shows you as available and invites no one.'},
+    {id:'home',name:'Home Assistant',action:'See what your pets need today',
+     text:'See overdue care and what’s due in the next 30 days. Use the count and due dates on your dashboard or in your own automations.',
+     sample:'Optional alerts',example:'Choose a notification service for reminders 30, 14 and 7 days ahead.',
+     test:'Creates and removes a temporary sensor with sample data. No notifications are sent.'}
+  ];
+
+  function SetupHelp({service,close}) {
+    const popup=React.useRef(null);
+    useEffect(()=>{
+      const el=popup.current;
+      el.showModal();
+      return ()=>el.close();
+    },[]);
+    const google=service.id==='google';
+    return <dialog ref={popup} className="setup-help" aria-labelledby="setup-title" onCancel={close}
+      onClick={e=>{if(e.target===popup.current)close();}}>
+      <div>
+        <header><h2 id="setup-title">Set up {service.name}</h2>
+          <button className="iconbtn" aria-label="Close setup guide" onClick={close}><I name="x" size={18}/></button></header>
+        <div className="setup-body">
+          <p>Anyone who manages this Pawprint installation can complete setup. Use the computer running Docker and keep credentials out of chat and shared files.</p>
+          <ol>
+            {google ? <>
+              <li><b>Enable Google Calendar.</b> In <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noreferrer">Google Cloud</a>, choose or create a project and enable the Google Calendar API.</li>
+              <li><b>Allow your account.</b> Open Google Auth Platform. Complete Branding and Audience. For a personal account choose External. In Testing, add your email as a test user. Google may require you to reconnect after seven days in Testing.</li>
+              <li><b>Create a desktop client.</b> Under <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noreferrer">Clients</a>, choose Create client, then Desktop app. Download the JSON file and save it in Downloads as <code>pawprint-google.json</code>.</li>
+              <li><b>Connect your calendar.</b> In the Pawprint folder, run <code>python3 connect.py google</code> and approve Google’s sign-in prompt. The helper creates a calendar named Pawprint Pet Care and only requests access to calendars it creates. Check that it’s visible under My calendars and that Calendar notifications are allowed.</li>
+            </> : <>
+              <li><b>Find your Home Assistant address.</b> Use an HTTPS address that the Pawprint container can reach with a trusted certificate.</li>
+              <li><b>Create a token.</b> In Home Assistant select your profile, then Security. Under Long-lived access tokens, choose Create token and name it Pawprint. Copy it while it’s visible. Prefer a dedicated non-admin account with the required access.</li>
+              <li><b>Connect Pawprint.</b> In the Pawprint folder run <code>python3 connect.py home</code>. Enter your address and paste the token into the hidden prompt. Leave notifications blank unless you want alerts.</li>
+            </>}
+            <li><b>Test before sharing.</b> Run <code>docker compose -p pawprint-test up -d --force-recreate</code>. Replace <code>pawprint-test</code> with the project name you used at installation. Reload this page and choose Test connection. {service.test}</li>
+            <li><b>Start syncing.</b> After the test passes, change <code>{google?'GOOGLE_CALENDAR_MODE':'HA_MODE'}=test</code> to <code>{google?'GOOGLE_CALENDAR_MODE':'HA_MODE'}=sync</code> in <code>private.env</code>. Recreate the container again. Use <code>off</code> to stop future updates.</li>
+            {!google && <li><b>Add a card if you want one.</b> In Home Assistant open your dashboard, choose Edit dashboard, then Add card. Choose Entity and select <code>sensor.pawprint_care</code>. Its <code>items</code> attribute contains the individual care dates. Pawprint leaves your dashboard layout alone.</li>}
+          </ol>
+          <p>{google?'Edit dates in Pawprint. Turning sync off leaves existing events in Google Calendar.':'To stop access completely, turn sync off and revoke the Pawprint token in your Home Assistant profile.'}</p>
+          <button className="btn primary" onClick={close}>Done</button>
+        </div>
+      </div>
+    </dialog>;
+  }
+
+  function IntegrationCards({modes,busy,results,test,help,demo}) {
+    const labels={off:'Off',test:'Ready to test',sync:'Sync enabled',incomplete:'Finish setup'};
+    return <section className="connections">
+      <p>{demo?'Explore the setup guides here. Connections stay off in the demo.':'Choose where you’d like to see your pets’ care schedule. You can use either service, both, or neither.'}</p>
+      {connections.map(service=>{
+        const {id,name,action,text,sample,example}=service;
+        const mode=modes[id],ready=!demo && (mode==='test'||mode==='sync');
+        return <article className={'connection card '+id} key={id}>
+          <div className="connection-head">
+            <span className="connection-icon"><I name={id==='google'?'calendar':'house'} size={25}/></span>
+            <h2>{name}</h2><span className={'pill '+(mode==='sync'?'sage':mode==='off'?'gray':'amber')}>{labels[mode]}</span>
+          </div>
+          <h3>{action}</h3><p>{text}</p>
+          <div className="connection-note"><I name="bell" size={16}/><span><b>{sample}</b> · {example}</span></div>
+          <div className="connection-buttons">
+            <button className={'btn '+(ready?'ghost':'primary')} aria-haspopup="dialog" onClick={()=>help(service)}>
+              {ready||demo?'Setup guide':mode==='incomplete'?'Finish setup':'How to connect'} <I name="chevron" size={15}/></button>
+            {ready && <button className="btn primary" disabled={!!busy} onClick={()=>test(id)}>{busy===id?'Testing…':'Test connection'}</button>}
+          </div>
+          {ready && <small>{service.test}</small>}
+          <div role="status">{busy!==id && results[id] && <p className="connection-result">{results[id].ok?'Connection verified. ':'Test failed. '}{results[id].message}</p>}</div>
+        </article>;
+      })}
+      <footer><I name="lock" size={18}/><span>When sync is on, Pawprint checks for changes every 15 minutes. It shares pet names, care titles and dates, including appointment times. Medical notes and files stay in Pawprint.</span></footer>
+    </section>;
+  }
+
+  function Integrations() {
+    const [guide,setGuide] = useState(null);
+    const [modes, setModes] = useState(null);
+    const [busy, setBusy] = useState('');
+    const [results, setResults] = useState({});
+    useEffect(() => {
+      fetch('/api/integrations', {cache:'no-store'}).then(r => {
+        if (!r.ok) throw Error();
+        return r.json();
+      }).then(setModes).catch(() => setModes({}));
+    }, []);
+    async function test(service) {
+      setBusy(service);
+      let result;
+      try {
+        const response = await fetch('/api/integrations/test', {
+          method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({service})
+        });
+        result = await response.json();
+      } catch {
+        result = {ok:false, message:'Connection interrupted. Check the service for a leftover test record.'};
+      }
+      setResults(old => ({...old, [service]:result}));
+      setBusy('');
+    }
+    if (!modes) return <p>Checking settings…</p>;
+    if (!modes.google || !modes.home) return <p role="alert">Could not load integration settings. Reload to try again.</p>;
+    return <>
+      <IntegrationCards modes={modes} busy={busy} results={results} test={test} help={setGuide} demo={window.DATA.demo}/>
+      {guide && <SetupHelp service={guide} close={()=>setGuide(null)}/>}
+    </>;
+  }
 
   function App() {
     const saved = {};
@@ -77,7 +186,7 @@
       setScreen(s); setNavOpen(false);
       const c = document.querySelector('.main'); if (c) c.scrollTop = 0;
     }
-    const openModal = (type, item = null) => setModal({ type, item });
+    const openModal = (type, item = null, initialDate) => setModal({ type, item, initialDate });
     async function removeItem(path, message) {
       if (message && !window.confirm(message)) return;
       const res = await fetch(API_BASE + path, { method: 'DELETE' });
@@ -161,9 +270,10 @@
     },[data,modal]);
     if(failed)return <main className="card pad welcome">Unable to load records. <button className="btn ghost" onClick={()=>location.reload()}>Retry</button></main>;
     if(!loading && !D.pets.length)return <main className="card pad welcome">
-      <h1>Welcome to Pawprint</h1><p>Set up your household and add your first pet. Everyone who can open this installation shares its records.</p>
+      <h1>Welcome to Pawprint Pet Health Tracker</h1><p>Set up your household and add your first pet. Everyone who can open this installation shares its records.</p>
       <button className="btn ghost" onClick={()=>openModal('household',D.household)}>Edit household</button>
       <button className="btn primary" onClick={()=>openModal('pet')}>Add a pet</button>
+      <details style={{marginTop:20}}><summary style={{cursor:"pointer"}}>Optional integrations</summary><Integrations /></details>
       {modal && <window.AppModal {...modal} onClose={()=>setModal(null)} onSaved={applyData}/>}</main>;
     if (loading) return <div className="app"><main className="main"><div className="content rise"><div className="card pad">Loading pet records...</div></div></main></div>;
 
@@ -176,7 +286,7 @@
         <aside className={'sidebar' + (navOpen ? ' open' : '')}>
           <div className="brand">
             <div className="mark"><I name="paw" size={23} color="#fff" /></div>
-            <div><div className="bt">Pawprint</div><div className="bs">Medical records</div></div>
+            <div><div className="bt">Pawprint</div><div className="bs">Pet Health Tracker</div></div>
           </div>
           <div className="navlbl">Menu</div>
           {NAV.map(n => (
@@ -219,6 +329,7 @@
           {search.trim()
             ? <SearchResults />
             : <>
+          {screen === 'integrations' && <div className="content rise"><Integrations /></div>}
           {screen === 'dashboard' && <window.Dashboard act={act} go={go} openModal={openModal} removeItem={removeItem} />}
           {screen === 'schedule' && <window.Schedule go={go} openModal={openModal} removeItem={removeItem} />}
           {screen === 'documents' && <window.AllDocs go={go} openModal={openModal} removeItem={removeItem} />}
@@ -240,6 +351,7 @@
                     </div>
                   </div>
                   <div className="pethero-actions">
+                    <button className="btn ghost sm" onClick={()=>setModal({type:'vetExport'})}><I name="download" size={15}/> Export vet records</button>
                     <button className="btn ghost sm" onClick={() => openModal('pet', pet)}><I name="edit" size={15} /> Edit</button>
                     <button className="btn ghost sm" onClick={() => removeItem(`/api/pets/${pet.id}`, `Delete ${pet.name}? This removes the profile and its related records from the tracker.`)}><I name="x" size={15} /> Delete</button>
                     <button className="btn primary sm" onClick={() => openModal('record')}><I name="plus" size={15} /> Add record</button>
@@ -267,7 +379,7 @@
           </>}
         </div>
 
-        {modal && <window.AppModal type={modal.type} item={modal.item} pet={screen === 'pet' ? pet : null} onClose={() => setModal(null)} onSaved={applyData} />}
+        {modal?.type==='vetExport' ? <window.VetExport data={D} pet={pet} close={()=>setModal(null)}/> : modal && <window.AppModal type={modal.type} item={modal.item} initialDate={modal.initialDate} pet={screen === 'pet' ? pet : null} onClose={() => setModal(null)} onSaved={applyData} />}
       </div>
     );
   }

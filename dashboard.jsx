@@ -3,6 +3,11 @@
   const { useMemo } = React;
   const I = window.Icon;
 
+  function localGreeting() {
+    const hour = new Date().getHours();
+    return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  }
+
   function StatTile({ icon, tone, label, value, sub }) {
     return (
       <div className="card pad" style={{ display: 'flex', gap: 13, alignItems: 'center' }}>
@@ -17,6 +22,16 @@
   }
 
   function Dashboard({ act, go, openModal, removeItem }) {
+    const [greeting, setGreeting] = React.useState(localGreeting);
+    React.useEffect(() => {
+      const refresh = () => setGreeting(localGreeting());
+      const timer = setInterval(refresh, 30000);
+      document.addEventListener('visibilitychange', refresh);
+      return () => {
+        clearInterval(timer);
+        document.removeEventListener('visibilitychange', refresh);
+      };
+    }, []);
     const D = window.DATA, U = window.U;
     const reminders = D.care.filter(c=>!c.snooze);
     const nextVisit = D.visits.filter(v => v.upcoming).sort((a, b) => a.date < b.date ? -1 : 1)[0];
@@ -37,7 +52,7 @@
               <div className={'pill '+(dueCount?'coral':'sage')} style={{ marginBottom: 10 }}>
                 <I name={dueCount?'bell':'check'} size={13} /> {D.demo?'Demo household':dueCount?'Care due':'Nothing due today'}
               </div>
-              <h2 style={{ fontSize: 27 }}>Hello, {D.household.name.split(' ')[0]}</h2>
+              <h2 style={{ fontSize: 27 }}>{greeting}, {D.household.name.split(' ')[0]}</h2>
               <p style={{ color: 'var(--ink2)', fontWeight: 500, fontSize: 14.5, marginTop: 6, maxWidth: 460 }}>
                 {dateText} · <b style={{ color: 'var(--coral-d)' }}>{dueCount} care item{dueCount === 1 ? '' : 's'}</b> {dueCount===1?'needs':'need'} your attention
                 {nextVisit ? <> and {petById(nextVisit.petId)?.name}'s {nextVisit.title.toLowerCase()} is {nextDays===0?'today':nextDays===1?'tomorrow':'in '+nextDays+' days'}.</> : <>.</>}

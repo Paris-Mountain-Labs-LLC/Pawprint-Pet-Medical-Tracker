@@ -83,6 +83,7 @@
         </div>
       );
     }
+    const range = pet.weightRange?.length === 2 && pet.weightRange.every(Number.isFinite) ? pet.weightRange : null;
     const last = w[w.length - 1].v, first = w[0].v, delta = (last - first);
     const firstDate = new Date(w[0].date), lastDate = new Date(w[w.length - 1].date);
     const spanMonths = Math.max(1, Math.round((lastDate - firstDate) / (1000 * 60 * 60 * 24 * 30.44)));
@@ -100,11 +101,11 @@
               <span className={'pill ' + (delta >= 0 ? 'sage' : 'coral')}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(1)} {pet.weightUnit} / {spanMonths}mo</span>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, color: 'var(--muted)', fontWeight: 600, marginBottom: 14 }}>
+          {range && <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, color: 'var(--muted)', fontWeight: 600, marginBottom: 14 }}>
             <span style={{ width: 18, height: 0, borderTop: '2px dashed #5E9C7C', display: 'inline-block', opacity: .6 }}></span>
             Healthy range {pet.weightRange[0]}–{pet.weightRange[1]} {pet.weightUnit}
-          </div>
-          <window.WeightChart data={w} range={pet.weightRange} color={pet.accent} unit={pet.weightUnit} />
+          </div>}
+          <window.WeightChart data={w} range={range} color={pet.accent} unit={pet.weightUnit} />
         </div>
 
         <div className="grid">
@@ -133,7 +134,7 @@
                   </div>
                   {i < log.length - 1 && (
                     <span className={'pill ' + (d.v >= log[i + 1].v ? 'sage' : 'coral')} style={{ fontSize: 11 }}>
-                      {d.v >= log[i + 1].v ? '+' : ''}{(d.v - log[i + 1].v).toFixed(1)}
+                      {d.v >= log[i + 1].v ? '+' : ''}{(d.v - log[i + 1].v).toFixed(2)}
                     </span>
                   )}
                   <button className="iconbtn" type="button" title="Edit weight" onClick={() => openModal('weight', { ...d, petId: pet.id })} style={{ width: 30, height: 30 }}><I name="edit" size={13} /></button>

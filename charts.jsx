@@ -5,17 +5,25 @@
   // Full weight chart with axes, healthy band, hover dots
   function WeightChart({ data, range, color = '#EC6A4D', unit = 'kg', h = 240 }) {
     const [hi, setHi] = useState(null);
-    const w = 720, padL = 38, padR = 14, padT = 16, padB = 42;
+    const w = 720, padL = 38, padR = 28, padT = 16, padB = 42;
     const vals = data.map(d => d.v);
-    const dates = data.map(d => new Date(d.date));
+    const dates = data.map(d => new Date(d.date + 'T00:00:00'));
     const minTime = Math.min(...dates.map(d => d.getTime()));
     const maxTime = Math.max(...dates.map(d => d.getTime()));
     const timeSpan = maxTime - minTime || 1;
-    const fmtTick = d => d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }).replace(' ', '\n');
+    const fmtTick = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).replace(/,? (?=\d{4}$)/, '\n');
     let lo = Math.min(...vals, range ? range[0] : Infinity);
     let hiV = Math.max(...vals, range ? range[1] : -Infinity);
     const span = (hiV - lo) || 1; lo -= span * 0.15; hiV += span * 0.15;
     const X = i => padL + ((dates[i].getTime() - minTime) / timeSpan) * (w - padL - padR);
+    const labels = new Set([0, data.length - 1]);
+    let previous = X(0);
+    for (let i = 1; i < data.length - 1; i++) {
+      if (X(i) - previous >= 62 && X(data.length - 1) - X(i) >= 62) {
+        labels.add(i);
+        previous = X(i);
+      }
+    }
     const Y = v => padT + (1 - (v - lo) / (hiV - lo)) * (h - padT - padB);
     const line = data.map((d, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(d.v).toFixed(1)}`).join(' ');
     const area = `${line} L${X(data.length - 1).toFixed(1)},${h - padB} L${padL},${h - padB} Z`;
@@ -46,11 +54,12 @@
         <path d={line} fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         {data.map((d, i) => (
           <g key={i} onMouseEnter={() => setHi(i)} style={{ cursor: 'pointer' }}>
-            <text x={X(i)} y={h - 22} textAnchor="middle" fontSize="10.5" fill="#9A9082" fontWeight="600">
+            {labels.has(i) && <text x={X(i)} y={h - 22} textAnchor="middle" fontSize="10.5" fill="#9A9082" fontWeight="600">
               {fmtTick(dates[i]).split('\n').map((part, j) => <tspan key={j} x={X(i)} dy={j ? 12 : 0}>{part}</tspan>)}
-            </text>
+            </text>}
             <circle cx={X(i)} cy={Y(d.v)} r={hi === i ? 6 : 3.5} fill="#fff" stroke={color} strokeWidth="2.4" />
-            <rect x={X(i) - 16} y={padT} width="32" height={h - padT - padB} fill="transparent" />
+            <rect x={i ? (X(i-1)+X(i))/2 : X(i)-12} y={padT}
+              width={(i+1<data.length ? (X(i)+X(i+1))/2 : X(i)+12) - (i ? (X(i-1)+X(i))/2 : X(i)-12)} height={h - padT - padB} fill="transparent"><title>{d.date} · {d.v} {unit}</title></rect>
           </g>
         ))}
         {hi != null && (

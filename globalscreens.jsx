@@ -6,99 +6,127 @@
   // ---------- SCHEDULE ----------
   function Schedule({ go, openModal, removeItem }) {
     const D = window.DATA, U = window.U;
-    const petById = id => D.pets.find(p => p.id === id);
     const [view, setView] = useState('upcoming');
-    const todayDate = new Date(D.today+'T00:00:00');
-    const year = todayDate.getFullYear(), month = todayDate.getMonth();
-    const first = new Date(year, month, 1).getDay();
-    const dim = new Date(year, month + 1, 0).getDate();
-    const cells = [];
-    for (let i = 0; i < first; i++) cells.push(null);
-    for (let d = 1; d <= dim; d++) cells.push(d);
-    // events keyed by day
-    const ev = {};
-    const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
-    D.visits.filter(v => v.date.startsWith(monthKey)).forEach(v => {
-      const d = +v.date.slice(8); (ev[d] = ev[d] || []).push({ tone: U.kindOf(v.kind).tone, label: v.title });
-    });
-    D.care.filter(r => !r.snooze && !r.key.startsWith("visit-") && r.due.startsWith(monthKey)).forEach(r => {
-      const d = +r.due.slice(8); (ev[d] = ev[d] || []).push({ tone: U.kindOf(r.kind).tone, label: r.title });
-    });
-    const today = todayDate.getDate();
-    const list = view === 'upcoming' ? D.visits.filter(v => v.upcoming) : D.visits.filter(v => !v.upcoming);
-    list.sort((a, b) => view === 'upcoming' ? (a.date < b.date ? -1 : 1) : (a.date > b.date ? -1 : 1));
-
-    return (
-      <div className="content rise">
-        <div className="grid sched-2col" style={{ gridTemplateColumns: '1.15fr 1fr', alignItems: 'start' }}>
-          <div className="card pad">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 18 }}>{todayDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button className="iconbtn" type="button" style={{ width: 34, height: 34 }} aria-label="Previous month" disabled><I name="chevron" size={16} style={{ transform: 'rotate(180deg)' }} /></button>
-                <button className="iconbtn" type="button" style={{ width: 34, height: 34 }} aria-label="Next month" disabled><I name="chevron" size={16} /></button>
-              </div>
+    const [selected, setSelected] = useState(D.today);
+    const [year, month] = selected.split('-').map(Number);
+    const first = new Date(year, month-1, 1).getDay();
+    const days = new Date(year, month, 0).getDate();
+    const key = selected.slice(0,7);
+    const heading = new Date(year,month-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+    const choose = date => { setSelected(date); setView('day'); };
+    function move(delta) {
+      const d = new Date(year,month-1+delta,1);
+      setSelected([String(d.getFullYear()).padStart(4,'0'),String(d.getMonth()+1).padStart(2,'0'),'01'].join('-'));
+      setView('month');
+    }
+    const events = [];
+    function add(date, pet, title, category, tone, history, detail, actions={}) {
+      if (!date || !/^\d{4}-\d\d-\d\d$/.test(date)) return;
+      events.push({date,pet,title,category,tone,history,detail,...actions});
+    }
+    for (const v of D.visits) {
+      add(v.date,v.petId,v.title,'Visit','sage',!v.upcoming,
+        [v.time,v.kind,v.with,v.place,v.totalCost].filter(Boolean).join(' · '),{visit:v});
+    }
+    for (const c of D.care) {
+      if (c.key.startsWith('visit-')) continue;
+      const reminder = D.reminders.find(r=>'r-'+r.id===c.key);
+      const type = reminder?'Reminder':c.key.startsWith('v-')?'Vaccine due':'Medication';
+      add(c.due,c.petId,c.title,type,type==='Medication'?'coral':'amber',false,
+        [c.snooze?'Snoozed until '+U.fmtDate(c.snooze):c.status,reminder?.detail].filter(Boolean).join(' · '),
+        reminder ? {reminder} : {tab:'health'});
+    }
+    for (const entry of D.log) {
+      const [date,time] = entry.happened.split('T');
+      add(date,entry.pet_id,entry.title,entry.action==='complete'?'Completed':entry.action==='dose'?'Dose given':'Refilled',
+        'sage',true,[time,entry.note,entry.cost].filter(Boolean).join(' · '));
+    }
+    for (const [pet,rows] of Object.entries(D.records)) {
+      for (const r of rows) add(r.date,pet,r.title,'Record','sage',true,
+        [r.type,r.place,r.totalCost].filter(Boolean).join(' · '),{tab:'records',note:r.note});
+    }
+    for (const [pet,rows] of Object.entries(D.vaccines)) {
+      for (const v of rows) add(v.given,pet,v.name,'Vaccinated','sage',true,v.by,{tab:'health'});
+    }
+    const byDay = new Map();
+    for (const e of events) {
+      if (!byDay.has(e.date)) byDay.set(e.date,[]);
+      byDay.get(e.date).push(e);
+    }
+    const list = events.filter(e=>view==='day'?e.date===selected:view==='month'?e.date.startsWith(key):
+      view==='history'?e.history:!e.history && e.date>=D.today)
+      .sort((a,b)=>view==='history'?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
+    const tabs = {day:'Day', month:'Month', upcoming:'Upcoming', history:'History'};
+    const dateForNew = view==='day'?selected:undefined;
+    return <div className="content rise">
+      <div className="grid sched-2col" style={{gridTemplateColumns:'minmax(0,1fr) minmax(0,1.15fr)',alignItems:'start'}}>
+        <section className="card pad">
+          <div className="calendar-tools">
+            <h3 aria-live="polite">{heading}</h3>
+            <div className="care-actions">
+              <button className="btn ghost sm" onClick={()=>choose(D.today)}>Today</button>
+              <button className="iconbtn" aria-label="Previous month" onClick={()=>move(-1)}><I name="chevron" size={16} style={{transform:'rotate(180deg)'}}/></button>
+              <button className="iconbtn" aria-label="Next month" onClick={()=>move(1)}><I name="chevron" size={16}/></button>
             </div>
-            <div className="cal">
-              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <div key={i} className="cal-dow">{d}</div>)}
-              {cells.map((d, i) => (
-                <div key={i} className={'cal-cell' + (d === today ? ' today' : '') + (d ? '' : ' empty')}>
-                  {d && <span className="cal-num">{d}</span>}
-                  {d && ev[d] && <div className="cal-dots">{ev[d].slice(0, 3).map((e, j) => <span key={j} style={{ background: 'var(--' + (e.tone === 'gray' ? 'muted' : e.tone) + ')' }}></span>)}</div>}
+          </div>
+          <div className="cal">
+            {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=><div className="cal-dow" key={d}>{d}</div>)}
+            {Array.from({length:first},(_,i)=><div aria-hidden="true" key={'pad'+i}/>)}
+            {Array.from({length:days},(_,i)=>{
+              const date=key+'-'+String(i+1).padStart(2,'0');
+              const rows=byDay.get(date)||[];
+              const tones=[...new Set(rows.map(e=>e.tone))];
+              return <button key={date} className={'cal-cell'+(date===D.today?' today':'')}
+                aria-pressed={view==='day' && selected===date} aria-current={date===D.today?'date':undefined}
+                aria-label={U.fmtDate(date,{long:true})+', '+rows.length+' items'} onClick={()=>choose(date)}>
+                <span className="cal-num">{i+1}</span>
+                <span className="cal-dots">{tones.map(t=><span key={t} style={{background:'var(--'+t+')'}}/>)}</span>
+              </button>;
+            })}
+          </div>
+          <div className="calendar-key">
+            <span>Visits & history</span><span>Reminders & vaccines due</span><span>Medication</span>
+          </div>
+          <label className="calendar-tools">Jump to date
+            <input className="input" type="date" min="1000-01-01" max="9999-12-31" value={selected}
+              onChange={e=>{if(e.target.value && e.target.validity.valid) choose(e.target.value);}}/>
+          </label>
+        </section>
+        <section className="grid agenda">
+          <div className="tabs">{Object.entries(tabs).map(([id,name])=>
+            <button key={id} aria-pressed={id===view} className={'tab'+(id===view?' on':'')} onClick={()=>setView(id)}>{name}</button>)}</div>
+          <div className="card pad" aria-live="polite">
+            <h3>{view==='day'?U.fmtDate(selected,{long:true}):view==='month'?heading:view==='history'?'All history':'Today and upcoming'}</h3>
+            <div className="care-actions" style={{margin:'12px 0'}}>
+              <button className="btn primary sm" onClick={()=>openModal('visit',null,dateForNew)}>Book visit</button>
+              <button className="btn ghost sm" onClick={()=>openModal('reminder',null,dateForNew)}>Add reminder</button>
+              {view==='day' && <button className="btn ghost sm" onClick={()=>openModal('record',null,selected)}>Log record</button>}
+            </div>
+            {!list.length && <p className="muted">{view==='day'?'No entries for this date.':view==='month'?'No entries this month.':view==='history'?'No past visits or recorded care yet.':'No upcoming care.'}</p>}
+            {list.map((e,i)=>{
+              const p=D.pets.find(p=>p.id===e.pet);
+              return <article key={e.date+'-'+i+'-'+e.title} className="agenda-row">
+                <div className="calendar-tools">
+                  {view!=='day' && <button className="agenda-date" onClick={()=>choose(e.date)}>{U.fmtDate(e.date)}</button>}
+                  <span className={'pill '+e.tone}>{e.category}</span>
                 </div>
-              ))}
-            </div>
-            <div style={{ display: 'flex', gap: 16, marginTop: 16, flexWrap: 'wrap', fontSize: 12, color: 'var(--muted)', fontWeight: 700 }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 8, height: 8, borderRadius: 99, background: 'var(--sage)' }}></i> Visit</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 8, height: 8, borderRadius: 99, background: 'var(--coral)' }}></i> Medication</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 8, height: 8, borderRadius: 99, background: 'var(--amber)' }}></i> Vaccine</span>
-            </div>
+                <b>{e.title}</b>
+                <div className="muted">{[p?.name||'Household',e.detail].filter(Boolean).join(' · ')}</div>
+                {e.note && <details><summary>Record notes</summary>{e.note}</details>}
+                <div className="care-actions">
+                  {e.visit && <>
+                    <button className="btn ghost sm" onClick={()=>openModal('visit',e.visit)}>Edit visit</button>
+                    <button className="btn ghost sm" onClick={()=>removeItem('/api/visits/'+e.visit.id,'Delete "'+e.title+'"?')}>Delete visit</button>
+                  </>}
+                  {e.reminder && <button className="btn ghost sm" onClick={()=>openModal('reminder',e.reminder)}>Edit reminder</button>}
+                  {e.tab && p && <button className="btn ghost sm" onClick={()=>go('pet',p.id,e.tab)}>{e.tab==='health'?'Vaccines & meds':'Medical records'}</button>}
+                </div>
+              </article>;
+            })}
           </div>
-
-          <div className="grid">
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-              <div className="tabs" style={{ flex: 1 }}>
-                <button className={'tab' + (view === 'upcoming' ? ' on' : '')} onClick={() => setView('upcoming')}>Upcoming</button>
-                <button className={'tab' + (view === 'past' ? ' on' : '')} onClick={() => setView('past')}>History</button>
-              </div>
-              <button className="btn primary" onClick={() => openModal('visit')}><I name="plus" size={16} /> Book</button>
-            </div>
-            <div className="card pad">
-              <div className="rowlist">
-                {list.map((v, i) => {
-                  const p = petById(v.petId), k = U.kindOf(v.kind);
-                  const dd = new Date(v.date + 'T00:00:00');
-                  return (
-                    <div className="lrow" key={i} style={{ alignItems: 'flex-start' }}>
-                      <div style={{ textAlign: 'center', width: 46, flex: 'none', background: 'var(--bg)', borderRadius: 12, padding: '7px 0' }}>
-                        <div style={{ fontFamily: 'var(--disp)', fontSize: 20, fontWeight: 700, lineHeight: 1 }}>{dd.getDate()}</div>
-                        <div style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase' }}>{U.MON[dd.getMonth()]}</div>
-                      </div>
-                      <div className="meta">
-                        <b>{v.title}</b>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                          <window.Avatar pet={p} size={16} /> {p.name} · {v.time}
-                        </span>
-                        <span style={{ display: 'block', marginTop: 2 }}>{v.with} · {v.place}</span>
-                      </div>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                        <span className={'pill ' + k.tone}>{v.kind}</span>
-                        {v.totalCost && <span className="pill sage">{v.totalCost}</span>}
-                      </div>
-                      <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
-                        <button className="iconbtn" type="button" title="Edit visit" onClick={() => openModal('visit', v)} style={{ width: 32, height: 32 }}><I name="edit" size={14} /></button>
-                        <button className="iconbtn" type="button" title="Delete visit" onClick={() => removeItem(`/api/visits/${v.id}`, `Delete "${v.title}"?`)} style={{ width: 32, height: 32 }}><I name="x" size={14} /></button>
-                      </div>
-                    </div>
-                  );
-                })}
-                {list.length === 0 && <p className="muted" style={{ fontSize: 14, padding: 8 }}>Nothing here yet.</p>}
-              </div>
-            </div>
-          </div>
-        </div>
+        </section>
       </div>
-    );
+    </div>;
   }
 
   // ---------- VETS ----------

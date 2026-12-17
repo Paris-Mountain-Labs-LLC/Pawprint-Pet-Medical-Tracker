@@ -1,6 +1,9 @@
 // Inline stroke icon set. <Icon name="paw" size={20} />
 (function () {
   const P = {
+    lock: '<path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+    house: '<path d="M3 11 12 3l9 8v10h-6v-7H9v7H3z"/>',
+    plug: '<path d="M9 3v5m6-5v5M5 8h14M7 8v4a5 5 0 0 0 10 0V8m-5 9v4"/>',
     dashboard: '<path d="M4 13h7V4H4v9zM13 20h7V4h-7v16zM4 20h7v-5H4v5z"/>',
     paw: '<circle cx="6" cy="11" r="1.7"/><circle cx="10" cy="7.5" r="1.7"/><circle cx="14" cy="7.5" r="1.7"/><circle cx="18" cy="11" r="1.7"/><path d="M8.5 15.5c1.2-1.6 2.1-2.5 3.5-2.5s2.3.9 3.5 2.5c1 1.3 1.3 3.3-.6 3.9-1 .3-1.9-.4-2.9-.4s-1.9.7-2.9.4c-1.9-.6-1.6-2.6-.6-3.9z"/>',
     calendar: '<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/>',

@@ -1,5 +1,5 @@
 const fs = require("node:fs");
-const files = ["icons","helpers","charts","care","dashboard","pet1","pet2","globalscreens","modals","App"];
+const files = ["icons","helpers","charts","care","dashboard","pet1","pet2","globalscreens","modals","vet-export","App"];
 const source = [
   'const React=require("react"), {createRoot}=require("react-dom/client");',
   ...files.map(f => fs.readFileSync(f+".jsx","utf8")),
@@ -7,6 +7,16 @@ const source = [
 ].join("\n;\n");
 require('esbuild').buildSync({
   stdin:{contents:source, loader:'jsx',resolveDir:process.cwd()}, bundle:true,
-  minify:true, outfile:'bundle.js', define:{'process.env.NODE_ENV':'"production"'}
+  external:['./vet-pdf.js'], minify:true, outfile:'bundle.js', define:{'process.env.NODE_ENV':'"production"'}
 });
-fs.writeFileSync('NOTICE.txt',['react','react-dom','scheduler'].map(name=>name+'\n'+fs.readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n'));
+require('esbuild').buildSync({
+  entryPoints:['vet-pdf.mjs'],bundle:true,target:'es2020',format:'esm',minify:true,
+  loader:{'.woff':'binary'},outfile:'vet-pdf.js'
+});
+const notices=['react','react-dom','scheduler','pdf-lib','@pdf-lib/standard-fonts',
+  '@pdf-lib/upng','pako','tslib','@fontsource/noto-sans'].map(name=>{
+    const path='node_modules/'+name+'/';
+    return name+'\n'+fs.readFileSync(path+fs.readdirSync(path).find(n=>/^LICENSE(\.|$)/i.test(n)),'utf8');
+  });
+notices.push('@pdf-lib/fontkit · Andrew Dillon, based on fontkit by Devon Govett\n'+fs.readFileSync('node_modules/pdf-lib/LICENSE.md','utf8').split('Permission is hereby')[1].replace(/^/,'Permission is hereby'));
+fs.writeFileSync('NOTICE.txt',notices.join('\n').replace(/\r\n/g,'\n').replace(/[ \t]+$/gm,'').trimEnd()+'\n');
