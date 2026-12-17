@@ -2,7 +2,7 @@
 
 ## Export vet records as a shareable PDF
 
-**Status** · Implemented and tested with synthetic data. Installed app files match the release build. [GitHub issue #1](https://github.com/joellindstrom/pawprint/issues/1), reviewed December 16, 2026. The multi-pet selection requirement was added locally by Joel. The page grouping and selection behavior below are proposed design decisions.
+**Status** · Implemented and tested with synthetic data. Installed app files match the release build. [GitHub issue #1](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/issues/1), reviewed December 16, 2026. The multi-pet selection requirement was added locally by Joel. The page grouping and selection behavior below are proposed design decisions.
 
 ### Owner goal
 

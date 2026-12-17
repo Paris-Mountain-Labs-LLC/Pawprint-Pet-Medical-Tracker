@@ -11,8 +11,8 @@ Pawprint keeps a complete medical record for each pet in your household. Save vi
 Install and start Docker Desktop, or use Docker Engine with Docker Compose 2.24 or newer. On GitHub, select **Code → Download ZIP**, extract the archive and open Terminal or PowerShell in the folder containing `compose.yaml`. If you have Git, you can instead run these commands.
 
 ```sh
-git clone https://github.com/joellindstrom/pawprint.git
-cd pawprint
+git clone https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker.git
+cd Pawprint-Pet-Medical-Tracker
 ```
 
 ### 2. Start Pawprint
@@ -91,7 +91,7 @@ The browser generates the file using local application assets. Pawprint sends no
 
 ### Connect a local AI assistant
 
-The [optional MCP server](MCP.md) lets a compatible client look up medications, doses, reminders, appointments, vaccinations, weight trends and medical history. It runs on demand with read-only access. A standard install leaves it off.
+See [connection options for local clients, ChatGPT, Gemini and OpenAPI](MCP.md#choose-a-connection). The [optional MCP server](MCP.md) lets a compatible client look up medications, doses, reminders, appointments, vaccinations, weight trends and medical history. It runs on demand with read-only access. A standard install leaves it off.
 
 ### Use a report with an AI assistant
 

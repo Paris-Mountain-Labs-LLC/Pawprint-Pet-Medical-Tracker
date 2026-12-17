@@ -2,6 +2,17 @@
 
 Use a local AI client that can start an MCP server over standard input and output (stdio). The optional server reads your household’s current records each time you ask a question. The regular installation leaves it off.
 
+## Choose a connection
+
+| Where your assistant runs | What to configure |
+| --- | --- |
+| ChatGPT Work Mode with local Codex MCP support, Claude Code or another local client | Use the **stdio** command below. There is no URL, port or API key. |
+| A local client on a second computer | Use a trusted SSH connection that runs the same stdio command on the Docker host. |
+| ChatGPT custom apps or Gemini web apps | Use a separate **Streamable HTTP** gateway with HTTPS and OAuth. Enter its MCP URL in the assistant. |
+| A client that imports an OpenAPI document, such as a custom Muse connector | Use an authenticated OpenAPI adapter that explicitly maps the read tools to HTTP operations. An MCP URL is not an OpenAPI document. |
+
+The app address at `http://127.0.0.1:8082` is for the browser. Do not enter it as an MCP URL. Only the local stdio server ships with this release. Your pet records never come from the project website.
+
 ## Set up the connection
 
 1. Follow the [installation guide](README.md#installation). Start Pawprint and add a pet. Leave Docker running.
@@ -26,6 +37,39 @@ docker compose -p pawprint-test build mcp
 
 4. Restart the client, enable Pawprint and ask “Which pets are in Pawprint?” If you see the wrong household, disconnect and check the project name and DEMO setting. For the separate sample household, build with `-p pawprint-demo`, use that project in the client and set `DEMO=1` in the client’s server environment.
 5. To disconnect, remove the entry and restart your client. This leaves your household records intact.
+
+### Local Codex setup
+
+Run this from the Pawprint folder after building the optional service. This example uses a macOS or Linux shell and the default project name.
+
+```sh
+codex mcp add pawprint -- docker compose -f "$PWD/compose.yaml" -p pawprint-test run --rm --no-deps -T mcp
+codex mcp get pawprint
+```
+
+Start a new session and ask for the pet list. To disconnect, run `codex mcp remove pawprint`. Registering a local server does not install a cloud app in ChatGPT.
+
+### Another computer over SSH
+
+If you already have a trusted SSH connection, configure your client to launch `ssh` with these arguments, replacing the host alias and path. Verify the host key first. Use a dedicated, restricted key that permits only this command. Do not grant a new account unrestricted Docker access.
+
+```text
+-T -o BatchMode=yes pawprint-host docker compose -f /srv/pawprint/compose.yaml -p pawprint-test run --rm --no-deps -T mcp
+```
+
+### ChatGPT and Gemini over HTTPS
+
+1. On the host, configure an MCP gateway that can start the stdio command above or register the same six read tools. Limit access to your account. Use a separate OAuth client grant for each assistant.
+2. Publish only the protected gateway through a reverse proxy or outbound tunnel with TLS. A typical URL is `https://pets.example.com/mcp`. This is an example, not a hosted Pawprint service. A tunnel alone does not authenticate the assistant.
+3. Configure OAuth discovery, registered callback URLs, PKCE, token audience validation and revocation. Keep each client’s callbacks and permissions separate. Test that unauthenticated requests get HTTP 401 and cannot retrieve records.
+4. In ChatGPT’s custom app setup or Gemini’s custom app settings, enter the complete HTTPS MCP URL. Sign in as the owner, review the requested access and approve it. Refresh the tool list after updating a gateway. If the client cannot discover tools, check the OAuth resource URL, proxy routing and callback registration.
+5. Test with a sample household first. Look for the six tools below, check one known date and verify that write operations and chip lookup are unavailable. Disconnect in the client and revoke the gateway grant when finished.
+
+Do not expose the app port, a database share or the Docker socket. Never paste your Pawprint owner password into an assistant. Avoid reusing a food or budget connector token for pet records.
+
+### OpenAPI clients
+
+Use an adapter with a dedicated credential and a narrow route allowlist. Publish its OpenAPI schema and configure the connector to send its credential as an authorization header. Validate requests and responses with sample records before enabling household access. Keep the adapter separate from any endpoints that approve or save changes.
 
 ## What you can ask
 
