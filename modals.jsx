@@ -28,6 +28,10 @@
   function Body({ type, pet, item, initialDate, preferredPet }) {
     const d=window.DATA;
     const [petId,setPetId]=useState(item?.petId||pet?.id||preferredPet||(d.pets.length===1?d.pets[0].id:''));
+    const [profileUnit,setProfileUnit]=useState(item?.weightUnit||'kg');
+    const [draftWeight,setDraftWeight]=useState('');
+    const preview=item?.weightPreview;
+    const changing=type==='pet' && item && profileUnit!==(item.weightUnit||'kg');
     const selected=d.pets.find(p=>p.id===petId);
     const files=(d.documents?.[petId]||[]).filter(doc=>doc.filePath);
     const picker=<Select name="petId" required value={petId} onChange={e=>setPetId(e.target.value)}>
@@ -50,8 +54,26 @@
           <Field label="Date of birth"><Input name="dob" type="date" defaultValue={item ? item.dob : ''} /></Field></Row>
         <Row><Field label="Sex"><Select name="sex" defaultValue={item ? item.sex : 'Female'}><option>Female</option><option>Male</option></Select></Field>
           <Field label="Spayed / Neutered"><Select name="altered" defaultValue={item ? item.altered : 'Spayed'}><option>Spayed</option><option>Neutered</option><option>No</option></Select></Field>
-          <Field label={item?"New weight ("+(item.weightUnit||"kg")+")":"Weight"}><Input name="weight" type="number" min="0.01" step="0.01" placeholder={item && item.weight ? String(item.weight) : '0.0'} /></Field></Row>
-        {!item&&<Field label="Weight unit"><Select name="weightUnit"><option>kg</option><option>lb</option></Select></Field>}
+        </Row>
+        <Row>
+          <Field label="Weight unit"><Select name="weightUnit" value={profileUnit} onChange={e=>{
+            if(draftWeight && !window.confirm('Discard the unsaved weight and switch units?'))return;
+            setDraftWeight('');
+            setProfileUnit(e.target.value);
+          }}>
+            <option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option>
+          </Select></Field>
+          {!changing && <Field label={(item?"New weight":"Weight")+" ("+profileUnit+")"}><Input name="weight" value={draftWeight} onChange={e=>setDraftWeight(e.target.value)} type="number" min="0.01" step="0.01" placeholder={item?.weight ? String(item.weight) : '0.0'} /></Field>}
+        </Row>
+        {item && <input type="hidden" name="previousUnit" value={item.weightUnit||'kg'}/>}
+        {item && <div role="status" aria-live="polite" aria-atomic="true">
+          {changing && preview && <div className="form-info">
+            <b>Preview for {item.name}</b>
+            {preview.count>0 && <p>Latest weight will change from {item.weight} {item.weightUnit} to {preview.latest} {profileUnit}.</p>}
+            {preview.range.every(Number.isFinite) && <p>Weight range will be {preview.range.join('–')} {profileUnit}.</p>}
+            <p>Saving sets {profileUnit} as the default{preview.count>0?' and converts '+preview.count+' saved reading'+(preview.count===1?'':'s'):''}. Dates and notes stay the same.</p>
+          </div>}
+        </div>}
         <Field label="Primary vet"><Select name="vetId" defaultValue={item?.vetId||''}><option value="">No clinic selected</option>{d.vets.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Select></Field>
         <Field label="Microchip number" full><Input name="microchip" defaultValue={item ? item.microchip : ''} placeholder="000 000 000 000 000" /></Field>
       </>

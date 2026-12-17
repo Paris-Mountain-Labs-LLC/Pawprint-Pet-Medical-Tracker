@@ -90,3 +90,31 @@ class Usability(unittest.TestCase):
             home.assert_not_called()
             sync.run_sync(lambda:dict(demo=False,care=[dict(days=i,snooze=None) for i in (-1,0,30,31)],pets=[]),self.root,"home")
             self.assertEqual(sync.status()["home"]["count"],3)
+
+    def test_profile_conversion(self):
+        with server.connect() as db:
+            db.execute("UPDATE pets SET weight_min=10,weight_max=20 WHERE id='pip'")
+        for pet in ("pip", "miso"):
+            for i, value in enumerate([9.46, 14.01]):
+                server.post_data("/api/weights", dict(petId=pet, weight=value, weightUnit="kg",
+                                 date=f"2026-01-0{i+1}", note="Original"))
+        before = server.get_data()
+        def profile(data):
+            return next(p for p in data["pets"] if p["id"] == "pip")
+        def change(old, new):
+            server.save_pet_form(self.form(name="Pip", previousUnit=old, weightUnit=new), "pip")
+        change("kg", "lb")
+        after = server.get_data()
+        preview = profile(before)["weightPreview"]
+        self.assertEqual(profile(after)["weight"], preview["latest"])
+        self.assertEqual(profile(after)["weightRange"], [22.05,44.09])
+        self.assertEqual(profile(after)["weightUnit"], "lb")
+        self.assertEqual(after["weight"]["miso"], before["weight"]["miso"])
+        self.assertEqual([r["v"] for r in after["weight"]["pip"]], [20.86,30.89])
+        for invalid in [("kg","lb"),("lb","oz")]:
+            with self.assertRaises(ValueError):
+                change(*invalid)
+        self.assertEqual(server.get_data()["weight"],after["weight"])
+        change("lb", "kg")
+        self.assertEqual(server.get_data()["weight"],before["weight"])
+        self.assertEqual(profile(server.get_data())["weightRange"],[10,20])

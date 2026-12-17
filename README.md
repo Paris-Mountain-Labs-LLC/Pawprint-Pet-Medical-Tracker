@@ -42,7 +42,7 @@ Use the arrows to browse months or jump to a date. Select a day to see its entri
 
 The Schedule badge opens Due now when care is outstanding. Complete, snooze or reschedule reminders there. Adding an appointment saves it in Pawprint. Contact the clinic separately to book it.
 
-New weight readings are converted to the pet’s profile unit. Existing values stay unchanged. Use Edit record to link previously uploaded files. Pawprint no longer guesses which reports belong to a visit. Settings contains household backup options.
+New weight readings are converted to the pet’s profile unit. To change a pet’s default, open the pet, select **Edit**, choose **Weight unit**, review the preview and select **Save changes**. This converts that pet’s weight log and range. Notes and dates are preserved. Selecting a unit in **Add reading** only affects that entry. Use Edit record to link previously uploaded files. Pawprint no longer guesses which reports belong to a visit. Settings contains household backup options.
 
 Run `node test_accessibility.cjs` to check form labels and pet selection. Run `python3.12 -B -m unittest` for the server tests.
 

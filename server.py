@@ -338,6 +338,18 @@ def get_data():
             pet["vetId"] = pet.pop("vet_id")
             pet["insurance"] = json.loads(pet["insurance"]) if pet["insurance"] else None
             latest = weights.get(pet["id"], [])
+            # Preview and display use the same rounding, while storage keeps precision.
+            source = pet["weightUnit"] or "kg"
+            target = "lb" if source == "kg" else "kg"
+            pet["weightPreview"] = {
+                "unit": target,
+                "latest": display_weight(convert_weight(latest[-1]["v"], target)) if latest else None,
+                "range": [display_weight(convert_weight(v, target)) for v in pet["weightRange"]],
+                "count": len(latest),
+            }
+            for entry in latest:
+                entry["v"] = display_weight(entry["v"])
+            pet["weightRange"] = [display_weight(v) for v in pet["weightRange"]]
             pet["weight"] = latest[-1]["v"] if latest else None
             pets.append(pet)
         reminders = []
@@ -388,6 +400,32 @@ def unit(value):
     return value
 
 
+def display_weight(value):
+    return None if value is None else round(value, 2)
+
+
+def convert_weight(value, target):
+    if value is None:
+        return None
+    return value * 0.45359237 if target == "kg" else value / 0.45359237
+
+
+def change_profile_unit(conn, pet_id, target, expected):
+    # Called within the profile update transaction, after acquiring its write lock.
+    row = conn.execute("SELECT weight_unit,weight_min,weight_max FROM pets WHERE id=?", (pet_id,)).fetchone()
+    if not row or unit(expected) != (row[0] or "kg"):
+        raise ValueError("The weight unit changed. Refresh and reopen this profile.")
+    if unit(target) == expected:
+        return
+    rows = conn.execute("SELECT id,value FROM weight_entries WHERE pet_id=?", (pet_id,)).fetchall()
+    values = [(convert_weight(r[1],target), r[0]) for r in rows]
+    if any(not math.isfinite(v) or display_weight(v) <= 0 for v, _ in values):
+        raise ValueError("A reading cannot be shown in this unit. Check the weight log.")
+    conn.executemany("UPDATE weight_entries SET value=? WHERE id=?", values)
+    conn.execute("UPDATE pets SET weight_unit=?,weight_min=?,weight_max=? WHERE id=?",
+                 (target, convert_weight(row[1],target), convert_weight(row[2],target), pet_id))
+
+
 def weight_value(conn, pet_id, value, source):
     pet = conn.execute("SELECT weight_unit FROM pets WHERE id=?", (pet_id,)).fetchone()
     if not pet:
@@ -397,7 +435,7 @@ def weight_value(conn, pet_id, value, source):
     if not math.isfinite(amount) or amount <= 0:
         raise ValueError("Enter a positive weight.")
     if source and unit(source) != target:
-        amount = round(amount * .45359237 if target == "kg" else amount / .45359237, 2)
+        amount = display_weight(convert_weight(amount, target))
         if not amount:
             raise ValueError("Weight is too small for the profile unit.")
     return amount
@@ -566,6 +604,8 @@ def save_pet_form(form, pet_id=None):
                     (pet_id, name, form.getfirst("species", "Dog"), form.getfirst("breed"), form.getfirst("sex"), form.getfirst("altered"), form.getfirst("dob"), new_photo or "illustration.png", "#EC6A4D", form.getfirst("microchip"), "", unit(form.getfirst("weightUnit", "kg")), None, None, ""),
                 )
                 conn.execute("INSERT OR REPLACE INTO food (pet_id, brand, product, type, amount, schedule, calories, treats, notes) VALUES (?, '', '', '', '', '', '', '', '')", (pet_id,))
+            if "previousUnit" in form:
+                change_profile_unit(conn, pet_id, form.getfirst("weightUnit"), form.getfirst("previousUnit"))
             if "vetId" in form:
                 assign_vet(conn, pet_id, form.getfirst("vetId"))
             if form.getfirst("weight"):

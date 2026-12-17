@@ -34,3 +34,16 @@ assert.match(render('upload',{preferredPet:'b'}),/<option value="b" selected="">
 assert.doesNotMatch(render('visit'),/refill/i);
 assert.match(render('medication'),/Next refill/);
 console.log('PASS: 11 named dialogs, '+controls+' labeled controls, pet selection and refill placement');
+
+// Render the edit form after the owner selects pounds.
+const pet = {id:'a',name:'Pip',weightUnit:'kg',weight:10,
+  weightPreview:{unit:'lb',latest:22.05,range:[17.64,26.46],count:2}};
+assert.match(render('pet',{item:pet}),/value="kg" selected=""/);
+const modalCode=transformSync(fs.readFileSync('modals.jsx','utf8'),{loader:'jsx'}).code;
+Function('React','window',modalCode)({...React,useState:v=>React.useState(v==='kg'?'lb':v)},window);
+const changed=render('pet',{item:pet});
+assert.match(changed,/10 kg to 22.05 lb/);
+assert.match(changed,/17.64–26.46 lb/);
+assert.match(changed,/converts 2 saved readings/);
+assert.doesNotMatch(changed,/name="weight"/);
+console.log('PASS: profile unit preview and no extra reading');
