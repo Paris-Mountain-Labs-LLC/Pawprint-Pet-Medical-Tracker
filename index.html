@@ -17,9 +17,22 @@
 <section class="split"><div><p class="tag">Reports you can share</p><h2>A new groomer and a new vet need different records.</h2><p>Choose the pets, dates and sections. Preview the PDF before you share it. Private notes stay out unless you include them.</p></div>
 <div><div class="row"><h3>First trip to the groomer</h3><p>Choose <strong>Boarding / Grooming</strong> for vaccination dates and the last completed vet visit. Attach the clinic’s signed certificate when proof is required.</p></div>
 <div class="row"><h3>Switching vets</h3><p>Choose <strong>Vet handoff</strong> to give the new clinic a history of visits, lab tests, allergies and active medications, along with the previous vet’s contact details.</p></div></div></section>
-<div class="ink" id="ai"><section class="split"><div><p class="tag">Built with AI in mind</p><h2>Ask about the history behind a visit.</h2>
-<p>Self-hosting puts you in charge of the records your assistant can use. Start with a PDF you review and share with ChatGPT, Claude or Gemini. For direct access, <a href="https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/blob/main/MCP.md">connect a local AI client</a> with Pawprint’s optional read-only MCP server. It runs on your computer and stays off until you set it up.</p></div>
-<div><h3>Try asking your assistant</h3><blockquote>“When did I last log Pip’s medication, and when is his next refill due?”</blockquote><blockquote>“Which vaccines are listed in this report? Put the next due dates in order.”</blockquote><blockquote>“Summarize Pip’s allergies and reactions for the new vet. Include the dates.”</blockquote><p>Check the answer against the chart. Anything you upload is shared with the AI provider you choose.</p></div></section></div>
+<div class="ink" id="ai"><section class="split"><div>
+<p class="tag">New in v0.2.0 · Optional AI access</p>
+<h2>Ask about a visit. Record the next one.</h2>
+<p>Connect a compatible assistant to look up a vaccine date, check a refill or add a visit to your pet’s chart. You can also log weights and confirmed medication doses or put an appointment on the family schedule.</p>
+<p>Give each assistant its own key. Start with read-only access, review each change in Pawprint, or let a trusted assistant save updates automatically.</p>
+<a href="https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/blob/main/MCP.md">Connect an assistant</a></div>
+<div><h3>Try these with the demo pets</h3>
+<blockquote>“Which of Pip’s vaccines are due in the next 90 days?”</blockquote>
+<blockquote>“Record Miso’s weight today as 11.2 pounds.”</blockquote>
+<blockquote>“Add Pip’s checkup next Friday at 2 PM to my schedule.”</blockquote>
+<p>Pawprint records appointments on your schedule. Contact the clinic to book.</p></div></section></div>
+<section class="split"><div><p class="tag">Review first</p><h2>See what will change before you save.</h2>
+<p>Check the pet, date and details in the review queue. Approve the entry or reject it. Change history shows who submitted it and lets you undo an unchanged entry.</p>
+<p>The included MCP server works with local clients. Hosted assistants such as ChatGPT and Gemini need a separate gateway. Muse needs an API adapter. You can also share a PDF you’ve reviewed with ChatGPT, Claude or Gemini.</p>
+<p>Your provider can receive the information you share. <a href="./privacy/#ai">See what’s included</a>.</p></div>
+<a href="./assistant-review.png"><img loading="lazy" src="./assistant-review.png" alt="Pawprint review queue with Pip’s sample visit, Approve and Reject buttons and assistant access settings"></a></section>
 <section class="split"><div><p class="tag">Care between visits</p><h2>Did someone give the last dose?</h2><p>Check the medication history before the next dose. Log it when you give it, set the next due date and track when to refill.</p>
 <h3>Know when to call the clinic</h3><p>Set a reminder to book a recheck, then add the confirmed appointment to the household schedule. See upcoming boosters and overdue care for all your pets together.</p></div>
 <a href="./medications.png"><img loading="lazy" src="./medications.png" alt="Pip’s vaccine dates and medication card with Log dose and Refill controls"></a></section>
@@ -27,4 +40,4 @@
 <a class="cta" href="https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker#installation">Read the installation guide</a>
 <details><summary>Where do I find my password?</summary><p>On first startup, Pawprint saves a password in its Docker volume. In the Pawprint folder, run the command below and sign in as <strong>owner</strong> with the password it prints.</p><code>docker compose -p pawprint-test exec pawprint cat /data/login-password</code></details>
 <details><summary>Can I use my calendar or home dashboard?</summary><p>Optional Google Calendar sync puts upcoming care on a dedicated calendar. Home Assistant can display overdue care and what’s due in the next 30 days. Both start off.</p></details></section>
-</main><footer><span>Pawprint Pet Medical Tracker · Beta</span><a href="./privacy/">Privacy policy</a></footer></body></html>
+</main><footer><span>Pawprint Pet Medical Tracker · <a href="https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/releases/tag/v0.2.0">v0.2.0</a></span><a href="./privacy/">Privacy policy</a></footer></body></html>
