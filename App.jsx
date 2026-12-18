@@ -166,7 +166,7 @@
   function About({version, demo}) {
     const [busy,setBusy] = useState(false);
     const [result,setResult] = useState(null);
-    const repo = 'https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker';
+    const repo = 'https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker';
     async function check() {
       setBusy(true);
       setResult(null);

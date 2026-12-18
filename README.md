@@ -2,10 +2,10 @@
 
 [![Install with Docker](https://img.shields.io/badge/Install-Docker-1261A0?logo=docker&logoColor=white)](#installation)
 [![MIT license](https://img.shields.io/badge/License-MIT-176951)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/joellindstrom/Pawprint-Pet-Medical-Tracker?include_prereleases&label=release)](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/releases)
-[![Clean installation](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/actions/workflows/clean.yml/badge.svg?branch=main)](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/actions/workflows/clean.yml)
+[![Latest release](https://img.shields.io/github/v/release/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker?include_prereleases&label=release)](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases)
+[![Clean installation](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/actions/workflows/clean.yml/badge.svg?branch=main)](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/actions/workflows/clean.yml)
 
-[Website](https://joellindstrom.github.io/Pawprint-Pet-Medical-Tracker/) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Website](https://pawprintpethealth.com/) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 Pawprint keeps a complete medical record for each pet in your household. Save visit notes and lab reports, track medication doses and vaccination dates, and prepare a PDF for a new vet or groomer. The app runs on your computer and stores your household’s records in a Docker volume.
 
@@ -15,16 +15,16 @@ Pawprint keeps a complete medical record for each pet in your household. Save vi
 
 ### Install v0.2.0 with Docker
 
-For a first look with fictional pets, follow the [demo instructions](#optional-demo) in the [v0.2.0 source ZIP](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.0.zip). For your own household, start with the prebuilt images below. AI access is off until you create a key.
+For a first look with fictional pets, follow the [demo instructions](#optional-demo) in the [v0.2.0 source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.0.zip). For your own household, start with the prebuilt images below. AI access is off until you create a key.
 
-Install Docker with Compose 2.24 or newer. Download [compose.images.yaml](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/releases/download/v0.2.0/compose.images.yaml) into an empty folder and rename it to **compose.yaml**. Open a terminal in that folder and run the following commands. Docker chooses the Linux AMD64 or ARM64 image for your computer.
+Install Docker with Compose 2.24 or newer. Download [compose.images.yaml](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases/download/v0.2.0/compose.images.yaml) into an empty folder and rename it to **compose.yaml**. Open a terminal in that folder and run the following commands. Docker chooses the Linux AMD64 or ARM64 image for your computer.
 
 ```sh
 docker compose -p pawprint-test up -d
 docker compose -p pawprint-test exec pawprint cat /data/login-password
 ```
 
-Open [Pawprint](http://127.0.0.1:8082) and sign in as **owner**. The second command prints the password. If the container is still starting, repeat that command. See [Using Pawprint](#using-pawprint) for your first steps. Download the [source ZIP](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.0.zip) too if you need the optional integration setup or restore scripts.
+Open [Pawprint](http://127.0.0.1:8082) and sign in as **owner**. The second command prints the password. If the container is still starting, repeat that command. See [Using Pawprint](#using-pawprint) for your first steps. Download the [source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.0.zip) too if you need the optional integration setup or restore scripts.
 
 ### Moving from v0.1.0 to v0.2.0
 
@@ -40,10 +40,10 @@ Choose **About Pawprint → Check for updates**. The server contacts GitHub only
 
 #### 1. Get the app
 
-Install and start Docker Desktop, or use Docker Engine with Docker Compose 2.24 or newer. Download the [v0.2.0 source ZIP](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.0.zip), extract the archive and open Terminal or PowerShell in the folder containing `compose.yaml`. If you have Git, you can instead run these commands.
+Install and start Docker Desktop, or use Docker Engine with Docker Compose 2.24 or newer. Download the [v0.2.0 source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.0.zip), extract the archive and open Terminal or PowerShell in the folder containing `compose.yaml`. If you have Git, you can instead run these commands.
 
 ```sh
-git clone --branch v0.2.0 https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker.git
+git clone --branch v0.2.0 https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker.git
 cd Pawprint-Pet-Medical-Tracker
 ```
 

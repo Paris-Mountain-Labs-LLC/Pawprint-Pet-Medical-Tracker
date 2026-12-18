@@ -1,6 +1,6 @@
 # Contributing to Pawprint
 
-[Open an issue](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/issues/new/choose) with a fictional example before starting a large change. Use [private reporting](SECURITY.md) for security issues.
+[Open an issue](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/issues/new/choose) with a fictional example before starting a large change. Use [private reporting](SECURITY.md) for security issues.
 
 1. Fork the repository, create a branch and work in a clean checkout. Use the [optional demo](README.md#optional-demo) with a separate volume.
 2. Add a regression test for the behavior you changed. For a visual change, check desktop and phone widths, keyboard navigation and readable labels.

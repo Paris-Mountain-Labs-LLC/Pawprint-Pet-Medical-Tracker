@@ -1,6 +1,6 @@
 # Reporting a security issue
 
-[Report a vulnerability privately on GitHub](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/security/advisories/new). Avoid public issues for problems involving sign-in, access to records, backups, attachments or connector permissions.
+[Report a vulnerability privately on GitHub](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/security/advisories/new). Avoid public issues for problems involving sign-in, access to records, backups, attachments or connector permissions.
 
 Include your Pawprint version, installation method, expected access boundaries, actual behavior and steps to reproduce with fictional data. Remove passwords, tokens, API keys, account details, database files and personal records.
 

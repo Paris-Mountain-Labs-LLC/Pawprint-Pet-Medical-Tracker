@@ -23,7 +23,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 
 VERSION = "v0.2.0"
-RELEASES_URL = "https://api.github.com/repos/joellindstrom/Pawprint-Pet-Medical-Tracker/releases?per_page=100"
+RELEASES_URL = "https://api.github.com/repos/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases?per_page=100"
 
 
 def version_key(tag):

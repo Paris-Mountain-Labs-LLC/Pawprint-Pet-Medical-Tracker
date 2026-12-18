@@ -5,10 +5,10 @@ permissions:
   packages: write
 concurrency: pawprint-images
 env:
-  BASE: ghcr.io/joellindstrom/pawprint
+  BASE: ghcr.io/paris-mountain-labs-llc/pawprint
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && github.repository == 'joellindstrom/Pawprint-Pet-Medical-Tracker'
+    if: github.ref == 'refs/heads/main' && github.repository == 'Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker'
     strategy:
       matrix:
         include:
