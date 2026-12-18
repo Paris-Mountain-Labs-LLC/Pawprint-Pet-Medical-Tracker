@@ -13,6 +13,10 @@ Pawprint keeps a complete medical record for each pet in your household. Save vi
 
 ## Installation
 
+### Choose a version
+
+**Trying v0.2.0?** Download the [AI feature branch ZIP](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/archive/refs/heads/feature/ai-v020.zip), extract it into a fresh folder and start the [optional demo](#optional-demo). This development build includes assistant permissions, approvals and undo. The published v0.1.0 beta below has the earlier read-only bridge. The v0.2.0 images are not published yet.
+
 ### Install the beta with Docker
 
 Install Docker with Compose 2.24 or newer. Download [compose.images.yaml](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/releases/download/v0.1.0-beta.1/compose.images.yaml) into an empty folder and rename it to **compose.yaml**. Open a terminal in that folder and run the following commands. Docker chooses the Linux AMD64 or ARM64 image for your computer.
@@ -24,6 +28,10 @@ docker compose -p pawprint-test exec pawprint cat /data/login-password
 
 Open [Pawprint](http://127.0.0.1:8082) and sign in as **owner**. The second command prints the password. If the container is still starting, repeat that command. See [Using Pawprint](#using-pawprint) for your first steps. Download the [source ZIP](https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.1.0-beta.1.zip) too if you need the optional integration setup or restore scripts.
 
+### Moving from v0.1.0 to v0.2.0
+
+Test in a separate demo project first. Back up the current household before switching versions. The app creates its assistant tables on startup. Older assistants that mount the database directly bypass the new controls. [Replace them with the API bridge](MCP.md#upgrade-from-the-read-only-bridge) before relying on these permissions. If a rollback is necessary, use the previous version and a separate restore of the pre-upgrade backup. Keep the newer volume intact so you can reconcile any later changes.
+
 ### Check for updates
 
 Choose **About Pawprint → Check for updates**. The server contacts GitHub only when you request a check. GitHub receives the network request without any household records. Beta installations include newer betas. No update is installed automatically.
@@ -34,10 +42,10 @@ Choose **About Pawprint → Check for updates**. The server contacts GitHub only
 
 #### 1. Get the app
 
-Install and start Docker Desktop, or use Docker Engine with Docker Compose 2.24 or newer. On GitHub, select **Code → Download ZIP**, extract the archive and open Terminal or PowerShell in the folder containing `compose.yaml`. If you have Git, you can instead run these commands.
+Install and start Docker Desktop, or use Docker Engine with Docker Compose 2.24 or newer. On GitHub, select the **feature/ai-v020** branch, choose **Code → Download ZIP**, extract the archive and open Terminal or PowerShell in the folder containing `compose.yaml`. If you have Git, you can instead run these commands.
 
 ```sh
-git clone https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker.git
+git clone --branch feature/ai-v020 https://github.com/joellindstrom/Pawprint-Pet-Medical-Tracker.git
 cd Pawprint-Pet-Medical-Tracker
 ```
 
@@ -117,7 +125,9 @@ The browser generates the file using local application assets. Pawprint sends no
 
 ### Connect a local AI assistant
 
-See [connection options for local clients, ChatGPT, Gemini and OpenAPI](MCP.md#choose-a-connection). The [optional MCP server](MCP.md) lets a compatible client look up medications, doses, reminders, appointments, vaccinations, weight trends and medical history. It runs on demand with read-only access. A standard install leaves it off.
+See [connection options for local clients, ChatGPT, Gemini and OpenAPI](MCP.md#choose-a-connection). The [optional MCP server](MCP.md) lets a compatible client look up medications, doses, reminders, appointments, vaccinations, weight trends and medical history. Version 0.2.0 also lets you log weights and medication doses, add appointments and record completed vet visits. Access starts off. In **Integrations → AI assistants**, create a separate read-only key for each client. Choose **Review first** to approve each change in Pawprint or **Automatic** to save immediately. Review, undo or revoke access from the same screen. Follow the [MCP setup and upgrade guide](MCP.md) before replacing an older bridge.
+
+For a first test, use **Review first** in the demo. Ask the assistant to add a completed visit for Pip. Check the pet, date and clinic under **Waiting for review** before you approve. Open **Change history** to undo the test entry. [See the walkthrough](MCP.md#try-a-change-with-the-demo-household).
 
 ### Use a report with an AI assistant
 
@@ -137,6 +147,8 @@ python3 backup.py backups/care-YYYY-MM-DD.zip ./restored
 ```
 
 Substitute the actual date. Test a trusted archive in a new empty directory. Verify records and attachments before using the restored directory as a separate /data mount. Never overwrite a live volume.
+
+The v0.2.0 restore helper disables old assistant keys and cancels pending requests. Create fresh keys after verifying the restore. The archive contains assistant key hashes and activity history. Restoring a raw database manually can bring revoked keys back into use.
 
 ## Privacy and operation
 

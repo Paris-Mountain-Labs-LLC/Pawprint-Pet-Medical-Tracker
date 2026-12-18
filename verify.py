@@ -30,7 +30,7 @@ probe = """
 from pathlib import Path
 import base64,json,os,sys,time,urllib.request as u,urllib.error as errors
 assert os.getuid()!=0
-assert set(os.listdir('/app')) == {'server.py','backup.py','care.py','sync.py','bundle.js','vet-pdf.js','styles.css','NOTICE.txt','index.html','illustration.png'}
+assert set(os.listdir('/app')) == {'server.py','ai.py','backup.py','care.py','sync.py','bundle.js','vet-pdf.js','styles.css','NOTICE.txt','index.html','illustration.png'}
 assert not any(k.startswith(('GOOGLE_','HA_','PET_TRACKER_')) for k in os.environ)
 key=Path('/data/login-password')
 for _ in range(100):
@@ -54,9 +54,9 @@ def fetch(path, expected=200, password=None, body=None, origin=None):
     return result.read()
 password=key.read_text().strip()
 assert len(password)>=24
-for path in ['/api/integrations','/api/data','/api/export/json','/api/export/sqlite','/bundle.js','/vet-pdf.js','/api/documents/1/file']:
+for path in ['/api/ai','/api/integrations','/api/data','/api/export/json','/api/export/sqlite','/bundle.js','/vet-pdf.js','/api/documents/1/file']:
     fetch(path,401)
-for path in ['/private.env','/data/login-password','/server.py','/.git/config']:
+for path in ['/private.env','/data/login-password','/server.py','/ai.py','/.git/config']:
     fetch(path,404,password)
 fetch('/api/data',401,'wrong')
 fetch('/api/pets',403,password,b'{}','https://example.invalid')

@@ -1,4 +1,4 @@
-name: Publish beta images
+name: Publish release images
 on: workflow_dispatch
 permissions:
   contents: read
@@ -56,7 +56,7 @@ jobs:
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           VERSION=$(python3 -c 'import server; print(server.VERSION)')
-          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
           for ref in "$BASE" "$BASE-mcp"; do
             docker buildx imagetools create -t "$ref:$VERSION" "$ref:$GITHUB_SHA-amd64" "$ref:$GITHUB_SHA-arm64"
             docker buildx imagetools inspect "$ref:$VERSION"

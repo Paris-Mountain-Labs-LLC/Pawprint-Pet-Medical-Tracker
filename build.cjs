@@ -1,5 +1,5 @@
 const fs = require("node:fs");
-const files = ["icons","helpers","charts","care","dashboard","pet1","pet2","globalscreens","modals","vet-export","App"];
+const files = ["icons","helpers","charts","care","dashboard","pet1","pet2","globalscreens","modals","vet-export","ai-settings","App"];
 const source = [
   'const React=require("react"), {createRoot}=require("react-dom/client");',
   ...files.map(f => fs.readFileSync(f+".jsx","utf8")),

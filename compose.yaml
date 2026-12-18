@@ -12,6 +12,7 @@ services:
     volumes:
       - records:/data
     restart: unless-stopped
+    networks: [default, assistant]
   mcp:
     profiles: ["mcp"]
     build:
@@ -19,11 +20,11 @@ services:
       dockerfile: Dockerfile.mcp
     environment:
       TZ: ${TZ:-America/New_York}
+      PAW_URL: http://pawprint:8080
+      PAW_AI_KEY:
       PAW_MCP_MICROCHIP: ${PAW_MCP_MICROCHIP:-0}
-    volumes:
-      - records:/data:ro
+    networks: [assistant]
     stdin_open: true
-    network_mode: none
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -31,3 +32,6 @@ services:
 volumes:
   records:
     name: "${COMPOSE_PROJECT_NAME}_records_${DEMO:-0}"
+networks:
+  assistant:
+    internal: true

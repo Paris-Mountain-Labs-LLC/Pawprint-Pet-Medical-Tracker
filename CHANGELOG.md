@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0 · Unreleased
+
+- Create, pause and revoke individual assistant keys in Integrations. New keys start read-only.
+- Log weights and doses, schedule appointments and record completed visits. Choose in-app review or automatic saves per assistant.
+- Inspect change history and undo unchanged entries. The backup restore helper disables restored keys and cancels pending requests.
+- **Upgrade required for MCP users.** Replace the old direct-volume bridge with the matching app and MCP images and configure a key. See [MCP.md](MCP.md).
+
 ## v0.1.0-beta.1 · December 17, 2026
 
 First public beta of Pawprint Pet Medical Tracker.

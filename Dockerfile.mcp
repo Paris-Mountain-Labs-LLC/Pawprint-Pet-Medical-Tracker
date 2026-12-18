@@ -2,7 +2,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 DATA_DIR=/data
 WORKDIR /app
 RUN pip install --no-cache-dir mcp==1.30.0
-COPY pawprint_mcp.py care.py ./
+COPY pawprint_mcp.py ./
 RUN chmod 0444 /app/*.py
 USER 10001:10001
 ENTRYPOINT ["python","pawprint_mcp.py"]

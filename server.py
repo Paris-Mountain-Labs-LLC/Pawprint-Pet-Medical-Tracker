@@ -2,6 +2,7 @@ import secrets
 import math
 from contextlib import nullcontext
 import care
+import ai
 import sync
 import re
 import base64
@@ -21,7 +22,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 
-VERSION = "v0.1.0-beta.1"
+VERSION = "v0.2.0"
 RELEASES_URL = "https://api.github.com/repos/joellindstrom/Pawprint-Pet-Medical-Tracker/releases?per_page=100"
 
 
@@ -325,6 +326,7 @@ def init_db():
             document_id INTEGER REFERENCES documents(id) ON DELETE CASCADE,
             PRIMARY KEY(record_id,document_id))""")
         care.migrate(conn)
+        ai.migrate(conn)
         if not conn.execute("SELECT 1 FROM household").fetchone():
             conn.execute("INSERT INTO household VALUES (1,'Friend','My household')")
             if DEMO and not conn.execute("SELECT 1 FROM pets").fetchone():
@@ -974,6 +976,10 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.require_auth():
             return
         parsed = urlparse(self.path)
+        if parsed.path == "/api/ai":
+            with connect() as db:
+                self.send_json(200, ai.settings(db))
+            return
         if parsed.path == "/api/integrations/status":
             self.send_json(200, {} if DEMO else sync.status())
             return
@@ -1031,7 +1037,37 @@ class Handler(SimpleHTTPRequestHandler):
             return
         return super().do_HEAD()
 
+    def handle_ai(self, assistant):
+        if not self.auth_enabled():
+            return self.send_json(403, {"error":"Household sign-in required."})
+        try:
+            length = int(self.headers.get("Content-Length","0"))
+            if not 0 < length <= 8192 or self.headers.get_content_type() != "application/json":
+                return self.send_json(400, {"error":"Expected a small JSON request."})
+            body = json.loads(self.rfile.read(length))
+            if not isinstance(body,dict):
+                raise ValueError("Expected a JSON object.")
+            with connect() as db:
+                if assistant:
+                    scheme, _, token = self.headers.get("Authorization","").partition(" ")
+                    if scheme.lower() != "bearer":
+                        raise PermissionError
+                    result = ai.invoke(db,token,body,weight_value)
+                else:
+                    result = ai.manage(db,body,weight_value)
+        except PermissionError:
+            return self.send_json(403, {"error":"Check assistant key and permissions in Integrations."})
+        except (TypeError, OverflowError, RecursionError, UnicodeError, json.JSONDecodeError):
+            return self.send_json(400, {"error":"Invalid request."})
+        except ValueError as e:
+            return self.send_json(400, {"error":str(e)})
+        except sqlite3.Error:
+            return self.send_json(503, {"error":"Records unavailable. Refresh before retrying."})
+        self.send_json(200, result)
+
     def do_POST(self):
+        if urlparse(self.path).path == "/api/ai/tool":
+            return self.handle_ai(True)
         if not self.require_auth():
             return
         parsed = urlparse(self.path)
@@ -1039,6 +1075,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         length = int(self.headers.get("Content-Length", "0"))
+        if parsed.path == "/api/ai":
+            return self.handle_ai(False)
         if parsed.path == "/api/check-update":
             if DEMO or length or self.headers.get_content_type() != "application/json":
                 self.send_json(400, {"error": True})

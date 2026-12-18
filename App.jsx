@@ -76,7 +76,7 @@
   function IntegrationCards({modes,busy,results,test,help,demo,health={},retry}) {
     const labels={off:'Off',test:'Ready to test',sync:'Sync enabled',incomplete:'Finish setup'};
     return <section className="connections">
-      <p>{demo?'Explore the setup guides here. Connections stay off in the demo.':'Choose where you’d like to see your pets’ care schedule. You can use either service, both, or neither.'}</p>
+      <p>{demo?'Explore the setup guides here. Calendar and home sync stay off in the demo.':'Choose where you’d like to see your pets’ care schedule. You can use either service, both, or neither.'}</p>
       {connections.map(service=>{
         const {id,name,action,text,sample,example}=service;
         const info=health[id]||{};
@@ -109,7 +109,7 @@
     </section>;
   }
 
-  function Integrations() {
+  function Integrations({refresh}) {
     const [guide,setGuide] = useState(null);
     const [modes, setModes] = useState(null);
     const [busy, setBusy] = useState('');
@@ -157,6 +157,7 @@
     if (!modes) return <p>Checking settings…</p>;
     if (!modes.google || !modes.home) return <p role="alert">Could not load integration settings. Reload to try again.</p>;
     return <>
+      <window.AISettings refresh={refresh}/>
       <IntegrationCards health={health} retry={retry} modes={modes} busy={busy} results={results} test={test} help={setGuide} demo={window.DATA.demo}/>
       {guide && <SetupHelp service={guide} close={()=>setGuide(null)}/>}
     </>;
@@ -392,7 +393,7 @@
       <h1>Welcome to Pawprint Pet Medical Tracker</h1><p>Set up your household and add your first pet. Everyone who can open this installation shares its records.</p>
       <button className="btn ghost" onClick={()=>openModal('household',D.household)}>Edit household</button>
       <button className="btn primary" onClick={()=>openModal('pet')}>Add a pet</button>
-      <details style={{marginTop:20}}><summary style={{cursor:"pointer"}}>Optional integrations</summary><Integrations /></details>
+      <details style={{marginTop:20}}><summary style={{cursor:"pointer"}}>Optional integrations</summary><Integrations refresh={refreshData} /></details>
       {modal && <window.AppModal {...modal} onClose={()=>setModal(null)} onSaved={applyData}/>}</main>;
     if (loading) return <div className="app"><main className="main"><div className="content rise"><div className="card pad">Loading pet records...</div></div></main></div>;
 
@@ -462,7 +463,7 @@
                 <a className="btn ghost" href="/api/export/sqlite">Download database (SQLite)</a></div>
               <p>Daily backups in /data/backups include the database and linked uploads. Keep an encrypted copy off this computer.</p></section>
           </div>}
-          {screen === 'integrations' && <div className="content rise"><Integrations /></div>}
+          {screen === 'integrations' && <div className="content rise"><Integrations refresh={refreshData} /></div>}
           {screen === 'dashboard' && <window.Dashboard act={act} go={go} openModal={openModal} removeItem={removeItem} />}
           {screen === 'schedule' && <window.Schedule key={schedule.key} initialView={schedule.view} act={act} go={go} openModal={openModal} removeItem={removeItem} />}
           {screen === 'documents' && <window.AllDocs go={go} openModal={openModal} removeItem={removeItem} />}

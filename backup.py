@@ -56,6 +56,11 @@ def restore(archive, root):
         path = Path(tmp)
         z.extract(DB,path)
         with closing(sqlite3.connect(path/DB)) as db:
+            # A backup may predate revocation. Never reactivate old assistant keys.
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ai_clients'").fetchone():
+                with db:
+                    db.execute("UPDATE ai_clients SET digest=NULL, mode='off', chip=0")
+                    db.execute("UPDATE ai_changes SET request=NULL,state='cancelled' WHERE state='pending'")
             for name in check(db):
                 if name != 'uploads/'+Path(name).name:
                     raise ValueError("Invalid upload path")

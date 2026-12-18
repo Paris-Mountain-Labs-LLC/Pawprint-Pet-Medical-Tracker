@@ -12,3 +12,9 @@ Security fixes target the newest beta. Check **About Pawprint** for updates. Rev
 - Everyone with the shared login can change or delete the entire household’s records.
 - Protect backups and exports as carefully as the live database. Original files attached to a PDF may contain extra information.
 - Revoke a compromised connector grant at its provider. Rotate exposed credentials before reconnecting.
+
+## AI assistants
+
+Use an individual key for each client. A key covers the entire household. Anyone with the owner login can create keys, approve requests and change permissions. Restrict access to the Docker host and client configuration. The internal MCP network carries the key between the two services. Keep unrelated containers off that network.
+
+The app records assistant changes, including summaries and pending request details. Treat this history as private. The restore helper invalidates keys and cancels pending requests. Manually replacing a SQLite file or volume can restore prior access. Review permissions before bringing a manually restored system online.

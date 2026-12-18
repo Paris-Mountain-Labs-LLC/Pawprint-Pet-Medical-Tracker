@@ -13,11 +13,33 @@ jobs:
       - name: Verify application and backup tests
         run: python3 -m unittest -v
       - name: Validate Compose configuration
-        run: docker compose config --quiet
+        run: |
+          docker compose --profile mcp config --quiet
+          docker compose -f compose.images.yaml --profile mcp config --quiet
       - name: Test two clean Docker containers
         run: python3 verify.py
-      - name: Check optional read-only MCP server and Docker client transport
+      - name: Check optional MCP server and Docker client transport
         run: |
           python3 -m venv "$RUNNER_TEMP/mcp"
           "$RUNNER_TEMP/mcp/bin/pip" install mcp==1.30.0
           "$RUNNER_TEMP/mcp/bin/python" verify_mcp.py --docker
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check review and undo with a disposable household
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/ui/node_modules"
+          export PAW_DEMO_CAPTURE="$RUNNER_TEMP/assistant-review.png"
+          python3 verify_ai_ui.py
+      - name: Save demo-only documentation screenshot
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: assistant-review
+          path: ${{ runner.temp }}/assistant-review.png
+          retention-days: 3
+          if-no-files-found: error
