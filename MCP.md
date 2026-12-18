@@ -56,6 +56,8 @@ Create a key on the demo site at [localhost port 8083](http://127.0.0.1:8083). G
 4. In Pawprint, click **Refresh**. Check the proposed visit under **Waiting for review**. Select **Approve** and open Pip’s medical history. **Reject** would leave the record unchanged.
 5. Return to Integrations. Open **Change history** and select **Undo** for the sample visit. Revoke the demo key when finished.
 
+![Pawprint AI assistants with a demo visit for Pip waiting for approval and the Review first access setting](pawprint-assistant-review.png)
+
 ## Choose what each assistant can do
 
 | Access | Effect |

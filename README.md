@@ -129,6 +129,8 @@ See [connection options for local clients, ChatGPT, Gemini and OpenAPI](MCP.md#c
 
 For a first test, use **Review first** in the demo. Ask the assistant to add a completed visit for Pip. Check the pet, date and clinic under **Waiting for review** before you approve. Open **Change history** to undo the test entry. [See the walkthrough](MCP.md#try-a-change-with-the-demo-household).
 
+![Pawprint AI assistants with a demo visit for Pip waiting for approval and the Review first access setting](pawprint-assistant-review.png)
+
 ### Use a report with an AI assistant
 
 Review the PDF and its attachments before uploading it to ChatGPT, Claude or Gemini. Try asking “List each vaccine and its recorded due date. Flag missing dates.” Check the answer against the original records. Uploading sends the file to your chosen provider. For direct local access, follow the [MCP setup guide](MCP.md).
