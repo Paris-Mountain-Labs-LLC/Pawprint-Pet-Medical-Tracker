@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
   assert.match(baseURL,/^http:\/\/127\.0\.0\.1:\d+$/);
   const browser=await chromium.launch(process.env.CI ? {channel:'chrome'} : {});
   try {
-    const page=await browser.newPage({baseURL,httpCredentials:{username:'sample',password:'fixture'}});
+    const page=await browser.newPage({baseURL,viewport:{width:1440,height:1400},httpCredentials:{username:'sample',password:'fixture'}});
     page.setDefaultTimeout(6000);
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
@@ -21,7 +21,7 @@ const assert=require('node:assert/strict');
     assert.match(token,/^paw_/);
     await click('Hide key');
     const tool=()=>page.request.post('/api/ai/tool',{headers:{Authorization:'Bearer '+token},
-      data:{tool:'add_vet_visit',args:{pet_id:'pip',day:'2025-01-02',title:'Routine visit'}}});
+      data:{tool:'add_vet_visit',args:{pet_id:'pip',day:new Date(Date.now()-86400000).toISOString().slice(0,10),title:'Routine visit',place:'Example Clinic'}}});
     assert.equal((await tool()).status(),403);
     await panel.getByLabel('Access for Sample assistant').selectOption('review');
     await click('Save access');
