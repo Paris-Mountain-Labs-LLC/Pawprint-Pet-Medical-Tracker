@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.2.0 · Unreleased
+## v0.2.0 · December 18, 2026
 
 - Create, pause and revoke individual assistant keys in Integrations. New keys start read-only.
 - Log weights and doses, schedule appointments and record completed visits. Choose in-app review or automatic saves per assistant.

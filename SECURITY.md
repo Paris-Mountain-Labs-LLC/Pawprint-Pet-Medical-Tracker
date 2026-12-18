@@ -4,7 +4,7 @@
 
 Include your Pawprint version, installation method, expected access boundaries, actual behavior and steps to reproduce with fictional data. Remove passwords, tokens, API keys, account details, database files and personal records.
 
-Security fixes target the newest beta. Check **About Pawprint** for updates. Review the release notes and make a backup before upgrading.
+Security fixes target the latest release. Check **About Pawprint** for updates. Review the release notes and make a backup before upgrading.
 
 ## Protect your household
 
