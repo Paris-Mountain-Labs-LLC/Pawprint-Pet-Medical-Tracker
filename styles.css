@@ -472,3 +472,28 @@ body:has(.form-dialog[open]),body:has(.sidebar.open){overflow:hidden}
 .ai-panel .btn.primary{background:#ac432e;box-shadow:none}
 .ai-panel .btn:disabled{opacity:.55;cursor:default}
 .ai-panel .ai-line>*{min-width:0;max-width:100%}
+
+/* Shared first-run setup and pet photo picker. */
+.setup-page{min-height:100dvh;display:grid;align-items:start;justify-items:center;padding:clamp(16px,5vw,40px);background:var(--bg)}
+.setup-card{width:min(100%,510px);padding:clamp(18px,5vw,32px);display:grid;gap:12px;min-width:0}
+.setup-kicker{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.08em}
+.setup-count{font-size:.88rem;font-weight:700;margin:0}
+.setup-card progress{width:100%;height:8px;accent-color:var(--coral)}
+.setup-card h1{font-size:clamp(24px,6vw,34px);margin:0}
+.setup-card p{margin:0;overflow-wrap:anywhere}
+.setup-form{display:grid;gap:12px;min-width:0}
+.setup-form .field,.setup-form .input{min-width:0;width:100%}
+.setup-form .input,.setup-card button,.pet-photo-picker label{min-height:44px}
+.setup-pet{font-size:.9rem}
+.setup-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.setup-pause{justify-self:start}
+.setup-summary{padding:0;list-style:none;margin:0;display:grid;gap:8px}
+.setup-summary li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
+.setup-summary li span{text-align:right;min-width:0}
+.setup-error{color:var(--coral-d);font-weight:600}
+.setup-resume h2,.setup-resume p{margin-bottom:8px}
+.pet-photo-picker{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.pet-photo-picker img,.pet-photo-placeholder{flex:none;width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+.pet-photo-placeholder{display:grid;place-items:center;color:var(--muted);border-style:dashed}
+.pet-photo-picker small{display:block;max-width:220px;overflow-wrap:anywhere;margin-top:5px}
+.pet-photo-picker label:focus-within{outline:2px solid currentColor;outline-offset:2px}

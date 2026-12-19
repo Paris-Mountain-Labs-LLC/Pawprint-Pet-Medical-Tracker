@@ -204,6 +204,21 @@
     const [petId, setPetId] = useState(saved.petId || '');
     const [petTab, setPetTab] = useState(saved.petTab || 'overview');
     const [modal, setModal] = useState(null);
+    const Setup=window.PawprintFirstSetup;
+    const [setup,setSetup]=useState(Setup?null:{});
+    const [setupOpen,setSetupOpen]=useState(false);
+    useEffect(()=>{
+      if(!Setup)return;
+      let active=true;
+      window.PawprintSetupPrefs.load().then(value=>{
+        if(active){setSetup(value||{});setSetupOpen(value?.status==='active')}
+      },()=>{if(active)setSetup({})});
+      return ()=>{active=false};
+    },[Setup]);
+    function setupChanged(value) {
+      setSetup(value);
+      setSetupOpen(value.status==='active');
+    }
     const [navOpen, setNavOpen] = useState(false);
     const [search, setSearch] = useState('');
     const [limit,setLimit]=useState(30),[category,setCategory]=useState('All');
@@ -259,6 +274,7 @@
     const scheduleCount = (D.care || []).filter(c=>!c.snooze && c.days<=0).length;
 
     function applyData(next) {
+      if (modal?.type==='pet' && !data.pets.length && next.pets.length) setModal(null);
       setFailed(false);
       window.DATA = next;
       setData(next);
@@ -389,13 +405,17 @@
       };
     },[data,modal]);
     if(failed)return <main className="card pad welcome">Unable to load records. <button className="btn ghost" onClick={()=>location.reload()}>Retry</button></main>;
-    if(!loading && !D.pets.length)return <main className="card pad welcome">
+    if (!loading && setup!==null && !D.demo && Setup &&
+        (setupOpen || (!D.pets.length && !setup.status && !modal)))
+      return <Setup data={D} progress={setup} onData={applyData} onProgress={setupChanged}/>;
+    if (loading || (Setup && setup===null)) return <div className="app"><main className="main"><div className="content rise"><div className="card pad">Loading pet records...</div></div></main></div>;
+    if(!D.pets.length)return <main className="card pad welcome">
       <h1>Welcome to Pawprint Pet Medical Tracker</h1><p>Set up your household and add your first pet. Everyone who can open this installation shares its records.</p>
       <button className="btn ghost" onClick={()=>openModal('household',D.household)}>Edit household</button>
       <button className="btn primary" onClick={()=>openModal('pet')}>Add a pet</button>
+      {Setup && <button className="btn ghost" onClick={()=>setSetupOpen(true)}>Start guided setup</button>}
       <details style={{marginTop:20}}><summary style={{cursor:"pointer"}}>Optional integrations</summary><Integrations refresh={refreshData} /></details>
       {modal && <window.AppModal {...modal} onClose={()=>setModal(null)} onSaved={applyData}/>}</main>;
-    if (loading) return <div className="app"><main className="main"><div className="content rise"><div className="card pad">Loading pet records...</div></div></main></div>;
 
     const [title, sub] = screen === 'pet' && pet ? [pet.name, pet.breed + ' · ' + pet.ageText] : TITLES[screen] || TITLES.dashboard;
 
@@ -464,7 +484,15 @@
               <p>Daily backups in /data/backups include the database and linked uploads. Keep an encrypted copy off this computer.</p></section>
           </div>}
           {screen === 'integrations' && <div className="content rise"><Integrations refresh={refreshData} /></div>}
-          {screen === 'dashboard' && <window.Dashboard act={act} go={go} openModal={openModal} removeItem={removeItem} />}
+          {screen === 'dashboard' && <>
+            {Setup && !D.demo && setup && setup.status!=='done' && <div className="content setup-resume">
+              <section className="card pad"><h2>Set up your pet’s records</h2>
+                <p className="muted">Add a vet, an important document, and a date to remember.</p>
+                <button className="btn primary" onClick={()=>setSetupOpen(true)}>{setup.status?'Finish setup':'Start guided setup'}</button>
+              </section>
+            </div>}
+            <window.Dashboard act={act} go={go} openModal={openModal} removeItem={removeItem} />
+          </>}
           {screen === 'schedule' && <window.Schedule key={schedule.key} initialView={schedule.view} act={act} go={go} openModal={openModal} removeItem={removeItem} />}
           {screen === 'documents' && <window.AllDocs go={go} openModal={openModal} removeItem={removeItem} />}
           {screen === 'vets' && <window.Vets openModal={openModal} removeItem={removeItem} />}
