@@ -15,16 +15,9 @@ Pawprint keeps a complete medical record for each pet in your household. Save vi
 
 ### Install v0.2.1 with Docker
 
-For a first look with fictional pets, follow the [demo instructions](#optional-demo) in the [v0.2.0 source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.1.zip). For your own household, start with the prebuilt images below. AI access is off until you create a key.
+This release is available as source. The JavaScript is included, so you only need Docker and Compose. Follow [Build from source](#build-from-source) below for v0.2.1. For a first look with fictional pets, see the [optional demo](#optional-demo). AI access stays off until you create a key.
 
-Install Docker with Compose 2.24 or newer. Download [compose.images.yaml](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases/download/v0.2.1/compose.images.yaml) into an empty folder and rename it to **compose.yaml**. Open a terminal in that folder and run the following commands. Docker chooses the Linux AMD64 or ARM64 image for your computer.
-
-```sh
-docker compose -p pawprint-test up -d
-docker compose -p pawprint-test exec pawprint cat /data/login-password
-```
-
-Open [Pawprint](http://127.0.0.1:8082) and sign in as **owner**. The second command prints the password. If the container is still starting, repeat that command. See [Using Pawprint](#using-pawprint) for your first steps. Download the [source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.1.zip) too if you need the optional integration setup or restore scripts.
+The older [v0.2.0 release](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases/tag/v0.2.0) still has a public prebuilt-image template. The v0.2.1 registry images are not publicly downloadable.
 
 ### First-time setup
 
@@ -32,7 +25,7 @@ Add a pet, pick or add a clinic, upload one or more records, and enter an appoin
 
 ### Updating from v0.2.0
 
-Back up your existing data first. With your current Compose project and data volume unchanged, switch the image tags using the new Compose template, then run `docker compose pull && docker compose up -d`. Keep your existing environment configuration, project name, port and volume settings.
+Back up the household, including uploads, before changing the deployment. If you already build from source, update to the v0.2.1 source and rebuild using the same project name, environment and volume. If you use the older prebuilt images, first test v0.2.1 in a separate project. To upgrade, keep your existing private environment, project name, ports and volume settings. In your Compose file, replace the `pawprint` image reference with `build: .` and, if you use MCP, replace its image reference with the `build` block from the new source `compose.yaml`. The build context must be the v0.2.1 source folder. Then run `docker compose up -d --build`; include `--profile mcp` before `up` if you use MCP. Don't remove your existing volume.
 
 ### Moving from v0.1.0 to v0.2.0
 
@@ -42,13 +35,13 @@ Test in a separate demo project first. Back up the current household before swit
 
 Choose **About Pawprint → Check for updates**. The server contacts GitHub only when you request a check. GitHub receives the network request without any household records. Beta installations include newer betas. No update is installed automatically.
 
-[Back up your records and uploads](#backup-and-restore) before upgrading. Keep the same Compose project name, environment settings and volume. For an image installation, replace **compose.yaml** with the new release’s image file, then run `docker compose -p pawprint-test pull pawprint` and `docker compose -p pawprint-test up -d`. If you use MCP, also pull the mcp service and restart your client. For a source installation, update the source and repeat the build below.
+[Back up your records and uploads](#backup-and-restore) before upgrading. Keep the same Compose project name, environment settings and volume. Follow [Updating from v0.2.0](#updating-from-v020) to build this release.
 
 ### Build from source
 
 #### 1. Get the app
 
-Install and start Docker Desktop, or use Docker Engine with Docker Compose 2.24 or newer. Download the [v0.2.0 source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.1.zip), extract the archive and open Terminal or PowerShell in the folder containing `compose.yaml`. If you have Git, you can instead run these commands.
+Install and start Docker Desktop, or use Docker Engine with Docker Compose 2.24 or newer. Download the [v0.2.1 source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.1.zip), extract the archive and open Terminal or PowerShell in the folder containing `compose.yaml`. If you have Git, you can instead run these commands.
 
 ```sh
 git clone --branch v0.2.1 https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker.git

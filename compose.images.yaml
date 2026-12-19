@@ -1,6 +1,6 @@
 services:
   pawprint:
-    image: ghcr.io/paris-mountain-labs-llc/pawprint:v0.2.1
+    image: ghcr.io/joellindstrom/pawprint:v0.2.0
     ports:
       - "127.0.0.1:${PAW_PORT:-8082}:8080"
     environment:
@@ -15,7 +15,7 @@ services:
     networks: [default, assistant]
   mcp:
     profiles: ["mcp"]
-    image: ghcr.io/paris-mountain-labs-llc/pawprint-mcp:v0.2.1
+    image: ghcr.io/joellindstrom/pawprint-mcp:v0.2.0
     environment:
       TZ: ${TZ:-America/New_York}
       PAW_URL: http://pawprint:8080
