@@ -25,6 +25,25 @@
   const Input = p => <input className="input" {...p} />;
   const Select = ({ children, ...p }) => <select className="input" {...p}>{children}</select>;
 
+  window.PetPhotoPicker=function PetPhotoPicker({existing, label="Choose photo"}) {
+    const [file,setFile]=useState(null),[url,setURL]=useState(''),[broken,setBroken]=useState(false);
+    React.useEffect(()=>{
+      setBroken(false);
+      if(!file){setURL('');return}
+      const objectURL=URL.createObjectURL(file);
+      setURL(objectURL);
+      return ()=>URL.revokeObjectURL(objectURL);
+    },[file]);
+    const image=broken?'':url||existing;
+    return <div className="pet-photo-picker">
+      {image ? <img src={image} alt={file?'Selected pet photo preview':'Current pet photo'} onError={()=>setBroken(true)}/> :
+        <span className="pet-photo-placeholder" aria-hidden="true"><I name="camera" size={22}/></span>}
+      <div><label className="btn ghost sm"><I name="camera" size={15}/> {label}
+        <input aria-label={label} name="photoFile" type="file" accept="image/*" className="visually-hidden"
+          onChange={e=>setFile(e.currentTarget.files[0]||null)}/>
+      </label>{file&&<small role="status">{broken?'Photo selected. Preview unavailable.':file.name}</small>}</div>
+    </div>;
+  };
   function Body({ type, pet, item, initialDate, preferredPet }) {
     const d=window.DATA;
     const [petId,setPetId]=useState(item?.petId||pet?.id||preferredPet||(d.pets.length===1?d.pets[0].id:''));
@@ -39,15 +58,7 @@
     </Select>;
     if (type === 'pet') return (
       <>
-        <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 18 }}>
-          {item && item.photo
-            ? <img src={item.photo} alt={item.name} style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff', boxShadow: 'var(--shadow)' }} />
-            : <div style={{ width: 64, height: 64, borderRadius: '50%', border: '2px dashed var(--line)', display: 'grid', placeItems: 'center', color: 'var(--muted)', background: 'var(--bg)' }}><I name="camera" size={22} /></div>}
-          <label className="btn ghost sm" style={{ cursor: 'pointer' }}>
-            <I name="camera" size={15} /> Choose photo
-            <input name="photoFile" type="file" accept="image/*" className="visually-hidden" />
-          </label>
-        </div>
+        <window.PetPhotoPicker existing={item?.photo}/>
         <Row><Field label="Name"><Input name="name" defaultValue={item ? item.name : ''} placeholder="e.g. Biscuit" required /></Field>
           <Field label="Species"><Select name="species" defaultValue={item ? item.species : 'Dog'}><option>Dog</option><option>Cat</option><option>Rabbit</option><option>Other</option></Select></Field></Row>
         <Row><Field label="Breed"><Input name="breed" defaultValue={item ? item.breed : ''} placeholder="e.g. Beagle" /></Field>

@@ -22,7 +22,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 
-VERSION = "v0.2.0"
+VERSION = "v0.2.1"
 RELEASES_URL = "https://api.github.com/repos/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases?per_page=100"
 
 
@@ -183,6 +183,12 @@ def init_db():
               id INTEGER PRIMARY KEY CHECK (id = 1),
               name TEXT NOT NULL,
               label TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS first_setup (
+              id INTEGER PRIMARY KEY CHECK (id = 1),
+              pet_id TEXT NOT NULL,
+              step INTEGER NOT NULL CHECK (step BETWEEN 0 AND 4),
+              status TEXT NOT NULL CHECK (status IN ('active','paused','done'))
             );
             CREATE TABLE IF NOT EXISTS pets (
               id TEXT PRIMARY KEY,
@@ -989,6 +995,11 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/data":
             self.send_json(HTTPStatus.OK, get_data())
             return
+        if parsed.path == "/api/first-setup":
+            with connect() as db:
+                row = db.execute("SELECT pet_id AS pet, step, status FROM first_setup WHERE id=1").fetchone()
+            self.send_json(200, dict(row) if row and not DEMO else {})
+            return
         if parsed.path == "/api/export/json":
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             self.send_download(f"pet-tracker-export-{stamp}.json", "application/json", json.dumps(get_data(), indent=2).encode())
@@ -1139,6 +1150,28 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         length = int(self.headers.get("Content-Length", "0"))
+        if parsed.path == "/api/first-setup":
+            if DEMO or not 1 <= length <= 1024 or self.headers.get_content_type() != "application/json":
+                return self.send_json(400, {"error": "Invalid setup state."})
+            try:
+                value = json.loads(self.rfile.read(length))
+                if not isinstance(value, dict) or set(value) != {"pet","step","status"}:
+                    raise ValueError
+                pet, step, status = (value[k] for k in ("pet","step","status"))
+                if (not isinstance(pet, str) or len(pet)>120 or type(step) is not int
+                    or not 0 <= step <= 4 or status not in ("active","paused","done")
+                    or (step > 0 and not pet)):
+                    raise ValueError
+                with connect() as db:
+                    if pet and not db.execute("SELECT 1 FROM pets WHERE id=?", (pet,)).fetchone():
+                        raise ValueError
+                    db.execute("INSERT INTO first_setup VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET pet_id=excluded.pet_id, step=excluded.step, status=excluded.status",
+                               (pet, step, status))
+            except (ValueError, TypeError, UnicodeError):
+                return self.send_json(400, {"error": "Invalid setup state."})
+            except sqlite3.Error:
+                return self.send_json(503, {"error": "Could not save setup progress."})
+            return self.send_json(200, {"ok": True, "data": {"pet":pet, "step":step, "status":status}})
         try:
             content_type = self.headers.get("Content-Type", "")
             parts = parsed.path.strip("/").split("/")

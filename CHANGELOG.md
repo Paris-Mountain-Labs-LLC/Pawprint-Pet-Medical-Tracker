@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.1 · December 19, 2026
+
+- Guide first-time setup through a pet profile, clinic, documents and a booked appointment or reminder. Pause and continue from the dashboard.
+- Let existing households open setup without creating another pet. Preview the boarding and grooming report before sharing.
+- Show the selected pet photo before saving on the setup and Add Pet forms.
+
 ## v0.2.0 · December 18, 2026
 
 - Create, pause and revoke individual assistant keys in Integrations. New keys start read-only.

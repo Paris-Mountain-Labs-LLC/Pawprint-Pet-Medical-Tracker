@@ -13,18 +13,26 @@ Pawprint keeps a complete medical record for each pet in your household. Save vi
 
 ## Installation
 
-### Install v0.2.0 with Docker
+### Install v0.2.1 with Docker
 
-For a first look with fictional pets, follow the [demo instructions](#optional-demo) in the [v0.2.0 source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.0.zip). For your own household, start with the prebuilt images below. AI access is off until you create a key.
+For a first look with fictional pets, follow the [demo instructions](#optional-demo) in the [v0.2.0 source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.1.zip). For your own household, start with the prebuilt images below. AI access is off until you create a key.
 
-Install Docker with Compose 2.24 or newer. Download [compose.images.yaml](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases/download/v0.2.0/compose.images.yaml) into an empty folder and rename it to **compose.yaml**. Open a terminal in that folder and run the following commands. Docker chooses the Linux AMD64 or ARM64 image for your computer.
+Install Docker with Compose 2.24 or newer. Download [compose.images.yaml](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases/download/v0.2.1/compose.images.yaml) into an empty folder and rename it to **compose.yaml**. Open a terminal in that folder and run the following commands. Docker chooses the Linux AMD64 or ARM64 image for your computer.
 
 ```sh
 docker compose -p pawprint-test up -d
 docker compose -p pawprint-test exec pawprint cat /data/login-password
 ```
 
-Open [Pawprint](http://127.0.0.1:8082) and sign in as **owner**. The second command prints the password. If the container is still starting, repeat that command. See [Using Pawprint](#using-pawprint) for your first steps. Download the [source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.0.zip) too if you need the optional integration setup or restore scripts.
+Open [Pawprint](http://127.0.0.1:8082) and sign in as **owner**. The second command prints the password. If the container is still starting, repeat that command. See [Using Pawprint](#using-pawprint) for your first steps. Download the [source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.1.zip) too if you need the optional integration setup or restore scripts.
+
+### First-time setup
+
+Add a pet, pick or add a clinic, upload one or more records, and enter an appointment or reminder. You can skip steps and resume later. Existing households can open **Start guided setup** from the dashboard; their records are not replaced. The last screen lets you preview a boarding report privately.
+
+### Updating from v0.2.0
+
+Back up your existing data first. With your current Compose project and data volume unchanged, switch the image tags using the new Compose template, then run `docker compose pull && docker compose up -d`. Keep your existing environment configuration, project name, port and volume settings.
 
 ### Moving from v0.1.0 to v0.2.0
 
@@ -40,10 +48,10 @@ Choose **About Pawprint → Check for updates**. The server contacts GitHub only
 
 #### 1. Get the app
 
-Install and start Docker Desktop, or use Docker Engine with Docker Compose 2.24 or newer. Download the [v0.2.0 source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.0.zip), extract the archive and open Terminal or PowerShell in the folder containing `compose.yaml`. If you have Git, you can instead run these commands.
+Install and start Docker Desktop, or use Docker Engine with Docker Compose 2.24 or newer. Download the [v0.2.0 source ZIP](https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/archive/refs/tags/v0.2.1.zip), extract the archive and open Terminal or PowerShell in the folder containing `compose.yaml`. If you have Git, you can instead run these commands.
 
 ```sh
-git clone --branch v0.2.0 https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker.git
+git clone --branch v0.2.1 https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker.git
 cd Pawprint-Pet-Medical-Tracker
 ```
 
