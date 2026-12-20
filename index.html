@@ -39,7 +39,7 @@
 <div><h3>Microchip and insurance</h3><p>Find the chip number, license, insurance details and vet contact when you need to fill out a form.</p></div>
 <div><h3>Weight and diet</h3><p>Compare weight readings over time and look back at each pet’s food and feeding routine.</p></div>
 </div></section></div>
-<section class="split"><div><p class="tag">Reports you can share</p><h2>A new groomer and a new vet need different records.</h2><p>Choose the pets, dates and sections. Preview the PDF before you share it. Private notes stay out unless you include them.</p></div>
+<section class="split"><div><p class="tag">Reports you can share</p><h2>A new groomer and a new vet need different records.</h2><p>Choose the pets, dates and sections. Preview the PDF before you share it. Choose whether to include private notes.</p></div>
 <div><div class="row"><h3>First trip to the groomer</h3><p>Choose <strong>Boarding / Grooming</strong> for vaccination dates and the last completed vet visit. Attach the clinic’s signed certificate when proof is required.</p></div>
 <div class="row"><h3>Switching vets</h3><p>Choose <strong>Vet handoff</strong> to give the new clinic a history of visits, lab tests, allergies and active medications, along with the previous vet’s contact details.</p></div></div></section>
 <div class="ink" id="ai"><section class="split"><div>
@@ -55,13 +55,13 @@
 <p>Add confirmed appointments to your household schedule.</p></div></section></div>
 <section class="split"><div><p class="tag">Review first</p><h2>See what will change before you save.</h2>
 <p>Check the pet, date and details in the review queue. Approve the entry or reject it. Change history shows who submitted it and lets you undo an unchanged entry.</p>
-<p>The included MCP server works with local clients. Hosted assistants such as ChatGPT and Gemini need a separate gateway. Muse needs an API adapter. You can also share a PDF you’ve reviewed with ChatGPT, Claude or Gemini.</p>
+<p>Connect compatible local assistants with Pawprint’s MCP server. The <a href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/blob/main/MCP.md">connection guide</a> covers hosted assistants. You can also share a PDF you’ve reviewed with ChatGPT, Claude or Gemini.</p>
 <p>Your provider can receive the information you share. <a href="./privacy/#ai">See what’s included</a>.</p></div>
 <a href="./assistant-review.png"><img loading="lazy" src="./assistant-review.png" alt="Pawprint review queue with Pip’s sample visit, Approve and Reject buttons and assistant access settings"></a></section>
 <section class="split"><div><p class="tag">Care between visits</p><h2>Did someone give the last dose?</h2><p>Check the medication history before the next dose. Log it when you give it, set the next due date and track when to refill.</p>
 <h3>Know when to call the clinic</h3><p>Set a reminder to book a recheck, then add the confirmed appointment to the household schedule. See upcoming boosters and overdue care for all your pets together.</p></div>
 <a href="./medications.png"><img loading="lazy" src="./medications.png" alt="Pip’s vaccine dates and medication card with Log dose and Refill controls"></a></section>
-<section class="end"><h2>Keep your records at home.</h2><p>Pawprint runs on your own computer with Docker. Your household shares a sign-in. You can use every chart and report without connecting an outside service.</p>
+<section class="end"><h2>Keep your records at home.</h2><p>Pawprint runs on your own computer with Docker. Your household shares a sign-in. Charts and reports run on your own installation.</p>
 <a class="cta" href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker#installation">Read the installation guide</a>
 <details><summary>Where do I find my password?</summary><p>On first startup, Pawprint saves a password in its Docker volume. In the Pawprint folder, run the command below and sign in as <strong>owner</strong> with the password it prints.</p><code>docker compose -p pawprint-test exec pawprint cat /data/login-password</code></details>
 <details><summary>Can I use my calendar or home dashboard?</summary><p>Optional Google Calendar sync puts upcoming care on a dedicated calendar. Home Assistant can display overdue care and what’s due in the next 30 days. Both start off.</p></details></section>
