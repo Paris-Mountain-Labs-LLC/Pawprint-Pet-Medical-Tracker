@@ -67,6 +67,7 @@ app.serve_forever()
     const snapshot=async()=>(await request('/api/data')).json();
     const open=async()=>{await page.getByRole('button',{name:'Review details: Synthetic vet receipt'}).click();await headings();};
     const baseline=await snapshot();
+    const medicalWrites=()=>writes.filter(url=>/^\/api\/(records|visits|vets|reminders|weights|medications)$/.test(url));
     await page.goto(origin);
     await button('Documents').first().click();
     await button('Upload document').click();
@@ -87,7 +88,7 @@ app.serve_forever()
     assert.deepEqual(await (await request(await original.getAttribute('href'))).body(),fixture);
     await button('Read extracted text').click();
     assert.match(await page.locator('.scan-source-text pre').first().innerText(),/DemoMed/);
-    assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Extracted text');
+    await page.waitForFunction(()=>document.activeElement.textContent==='Extracted text');
     await page.getByRole('button',{name:'Hide extracted text',exact:true}).last().click();
     await choose(/^Keep completed visit/);
     await page.getByLabel('Reason for visit',{exact:true}).fill('First draft, not saved');
@@ -114,6 +115,7 @@ app.serve_forever()
     await status('Unsaved review changes discarded');
     assert.equal(await page.getByRole('checkbox',{name:/^Keep test/}).isChecked(),false);
     assert.deepEqual((await snapshot()).records,baseline.records);
+    assert.deepEqual(medicalWrites(),[]);
     await choose(/^Keep completed visit/);
     await page.getByLabel('Reason for visit',{exact:true}).fill('Owner-confirmed wellness check');
     await choose(/^Keep test/);
@@ -197,8 +199,33 @@ app.serve_forever()
     await button('Save selected').click();
     await status('0 saved and verified; 1 not saved');
     assert.equal((await snapshot()).records.pip.length,3);
+    await button('Done').click();
+    const blank=pdf([]);
+    await button('Upload document').click();
+    await page.locator('dialog[open] input[name="file"]').setInputFiles({name:'blank.pdf',mimeType:'application/pdf',buffer:blank});
+    await page.locator('dialog[open] select[name="petId"]').selectOption('pip');
+    await page.locator('dialog[open] input[name="name"]').fill('Blank receipt');
+    await button('Upload').click();
+    await button('Retry reading document').waitFor();
+    await button('Retry reading document').click();
+    await button('Retry reading document').waitFor();
+    const manual=()=>page.getByLabel('Enter a detail manually',{exact:true});
+    await manual().selectOption('weight');
+    await button('Add to review').click();
+    await page.getByLabel('Weight (required)').fill('30.4');
+    await page.getByLabel('Unit (required)').selectOption('lb');
+    await page.getByLabel('Measurement date (required)').fill('2025-04-11');
+    assert.equal((await snapshot()).weight.pip,undefined);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'Review details: Blank receipt'}).click();
+    assert.equal(await page.getByLabel('Weight (required)').inputValue(),'30.4');
+    await button('Save selected').click();
+    await status('1 saved and verified.');
+    const manualResult=await snapshot();
+    assert.equal(manualResult.weight.pip[0].v,30.4);
+    assert.deepEqual(await (await request('/api/documents/'+manualResult.documents.pip.find(d=>d.name==='Blank receipt').id+'/file')).body(),blank);
     assert.deepEqual(errors,[]);
-    console.log('Receipt browser: service vs invoice dates, unset defaults, partial keep, linked history, persisted review, correct medication modes/no alerts, and no duplicate passed');
+    console.log('Receipt browser: source access, restart-safe edits, discard/Escape focus, mobile footer, blank-PDF retry/manual recovery, verified receipt/history, and duplicate guards passed');
   } finally {
     await browser?.close();
     if(child.exitCode===null&&child.signalCode===null){const stopped=once(child,'exit');child.kill();await stopped;}

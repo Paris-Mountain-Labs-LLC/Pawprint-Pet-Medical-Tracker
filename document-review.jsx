@@ -68,35 +68,42 @@
   const emptyReview=()=>({selected:{},edits:{},manual:[],shape:null,blocked:false});
   const blankDrafts=kinds=>kinds.map(kind=>({kind,fields:{},issues:[],manual:true}));
   const shapeOf=items=>JSON.stringify(items.map(({kind,fields})=>[kind,Object.entries(fields).map(([key,value])=>[key,value?.source?.page])]));
+  const draftStorage=()=>window.PawprintDocumentDraftStorage||window.localStorage;
   function pruneDrafts(data) {
     if(data?.demo)return;
     try {
+      const storage=draftStorage();
       const current=data?.documents&&new Map(Object.entries(data.documents).flatMap(([petId,docs])=>
         (docs||[]).filter(doc=>doc.filePath).map(doc=>[draftKey(doc,{id:petId}),sourceVersion(doc)])));
-      for(let i=localStorage.length-1;i>=0;i--) {
-        const item=localStorage.key(i);
+      for(let i=storage.length-1;i>=0;i--) {
+        const item=storage.key(i);
         if(!item?.startsWith(draftPrefix))continue;
-        let raw;try{raw=JSON.parse(localStorage.getItem(item));}catch {}
-        if(!raw?.stamp||Date.now()-raw.stamp>draftAge||(current&&current.get(item)!==raw.version))localStorage.removeItem(item);
+        let raw;try{raw=JSON.parse(storage.getItem(item));}catch {}
+        if(!raw?.stamp||Date.now()-raw.stamp>draftAge||(current&&current.get(item)!==raw.version))storage.removeItem(item);
       }
     }catch {}
   }
-  pruneDrafts();
-  window.PawprintPruneDocumentReviewDrafts=pruneDrafts;
+  window.PawprintPruneDocumentReviewDrafts=data=>{
+    const native=window.PawprintDocumentDraftStorage;
+    if(native?.ready)Promise.resolve(native.ready).then(()=>pruneDrafts(data),()=>{});
+    else pruneDrafts(data);
+  };
+  window.PawprintPruneDocumentReviewDrafts();
   function readDraft(key,version) {
     pruneDrafts();
     try {
-      const prior=JSON.parse(localStorage.getItem(key));
+      const storage=draftStorage(), prior=JSON.parse(storage.getItem(key));
       if(prior?.version===version)return {...emptyReview(),...prior.state};
-      if(prior)localStorage.removeItem(key);
+      if(prior)storage.removeItem(key);
     }catch {}
     return emptyReview();
   }
   function keepDraft(key,version,state) {
     try {
+      const storage=draftStorage();
       if(Object.values(state.selected).some(Boolean)||Object.keys(state.edits).length||state.manual.length||state.blocked)
-        localStorage.setItem(key,JSON.stringify({version,stamp:Date.now(),state}));
-      else localStorage.removeItem(key);
+        storage.setItem(key,JSON.stringify({version,stamp:Date.now(),state}));
+      else storage.removeItem(key);
       return true;
     }catch {return false;}
   }
@@ -163,7 +170,19 @@
     closeRef.current=onClose;
     const [result,setResult]=useState(null),[busy,setBusy]=useState(false);
     const key=draftKey(doc,pet), version=sourceVersion(doc);
-    const [pending,setPending]=useState(()=>readDraft(key,version)), pendingRef=useRef(pending);
+    const nativeDrafts=window.PawprintDocumentDraftStorage;
+    const [restoring,setRestoring]=useState(!!nativeDrafts?.ready);
+    const [pending,setPending]=useState(()=>nativeDrafts?.ready?emptyReview():readDraft(key,version)), pendingRef=useRef(pending);
+    useEffect(()=>{
+      if(!nativeDrafts?.ready)return;
+      let mounted=true;
+      Promise.resolve(nativeDrafts.ready).then(()=>{
+        if(!mounted)return;
+        const next=readDraft(key,version);
+        pendingRef.current=next;setPending(next);setRestoring(false);
+      },()=>{if(mounted){setDraftUnavailable(true);setRestoring(false);}});
+      return()=>{mounted=false};
+    },[]);
     const [draftUnavailable,setDraftUnavailable]=useState(false);
     const [statuses,setStatuses]=useState({}), [pages,setPages]=useState([]), [manualKind,setManualKind]=useState('');
     const [discarding,setDiscarding]=useState(false), [attempt,setAttempt]=useState(0), [sourceOpen,setSourceOpen]=useState(false);
@@ -177,11 +196,25 @@
     const groupedReceipt=Object.entries(receiptLabels).map(([kind,label])=>[label,receipt.filter(entry=>entry.kind===kind)]).filter(([,entries])=>entries.length);
     const [controller]=useState(()=>new AbortController());
     const id=useId();
-    function close(){if(!busyRef.current)closeRef.current();}
+    async function close() {
+      if(busyRef.current)return;
+      if(nativeDrafts?.flush&&!restoring) {
+        busyRef.current=true;setBusy(true);
+        try{await nativeDrafts.flush();}
+        catch{
+          setDraftUnavailable(true);setSummary('This device could not keep your draft. Save or discard the changes before closing to avoid losing them.');
+          if(Object.values(pendingRef.current.selected).some(Boolean)||Object.keys(pendingRef.current.edits).length||pendingRef.current.blocked)return;
+        }
+        finally{busyRef.current=false;setBusy(false);}
+      }
+      closeRef.current();
+    }
     function updateDraft(update) {
       const next=update(pendingRef.current);
       pendingRef.current=next;setPending(next);
-      if(!keepDraft(key,version,next))setDraftUnavailable(true);
+      const kept=keepDraft(key,version,next);
+      if(!kept)setDraftUnavailable(true);
+      return kept;
     }
     function choose(index,value){updateDraft(state=>({...state,selected:{...state.selected,[index]:value}}));}
     function edit(index,field,value,original) {
@@ -215,7 +248,7 @@
     const selectedIndexes=suggestions.map((_,i)=>i).filter(i=>selected[i]&&statuses[i]?.state!=='saved');
     async function saveSelected(e) {
       e.preventDefault();
-      if(busyRef.current||blocked||!selectedIndexes.length)return;
+      if(busyRef.current||restoring||blocked||!selectedIndexes.length)return;
       const form=new FormData(e.currentTarget);
       const setStatus=(i,state,message,recordName)=>setStatuses(current=>({...current,[i]:{state,message,recordName}}));
       let saved=0, skipped=0, duplicateCount=0, halted=false, statusUnknown=false;
@@ -264,7 +297,16 @@
               continue;
             }
             if(controller.signal.aborted)break;
-            sent=true;updateDraft(state=>({...state,blocked:true}));
+            try {
+              if(!updateDraft(state=>({...state,blocked:true})))throw Error();
+              if(nativeDrafts?.flush)await nativeDrafts.flush();
+            }catch {
+              updateDraft(state=>({...state,blocked:false}));
+              setDraftUnavailable(true);
+              throw Error('This device could not secure the draft before saving. Nothing was sent for this entry.');
+            }
+            if(controller.signal.aborted)break;
+            sent=true;
             await store.save({kind:endpoint,id:null,fields:{...payload,petId:target.id,
               ...(draft.kind==='appointment'?{kind:'Follow-up'}:{}),
               ...(draft.kind==='reminder'?{kind:'visit',repeat:'once'}:{}),
@@ -275,8 +317,10 @@
             const record=verifiedNew(before,after,target,actualKind,payload);
             if(!record)throw Error('Save did not match readback.');
             onSaved(after,{kind:actualKind,record});
-            entries.push({kind:actualKind,id:String(record.id),label:String(record.title||record.name||
-              (actualKind==='weight'?record.v+' '+target.weightUnit:'Saved entry')).slice(0,180)});
+            const verified={kind:actualKind,id:String(record.id),label:String(record.title||record.name||
+              (actualKind==='weight'?record.v+' '+target.weightUnit:'Saved entry')).slice(0,180)};
+            entries.push(verified);
+            setReceipt(prior=>prior.some(item=>item.kind===verified.kind&&item.id===verified.id)?prior:[...prior,verified]);
             setStatus(index,'saved',null,record.title||record.name||'');
             clearChoice(index);saved++;
           }catch(err) {
@@ -316,17 +360,15 @@
       dialog.showModal();heading.current?.focus();
       return()=>{controller.abort();if(objectURL.current)URL.revokeObjectURL(objectURL.current);dialog.close();
         requestAnimationFrame(()=>{
-          if(active?.isConnected&&active!==document.body)active.focus();
-          else {
-            const target=Array.from(document.querySelectorAll('button')).find(b=>b.dataset.documentReview===String(doc.id)&&b.getClientRects().length)
-              || document.querySelector('main h1, main h2, main');
-            if(target&&!target.matches('button,a,[tabindex]'))target.tabIndex=-1;
-            target?.focus();
-          }
+          const trigger=Array.from(document.querySelectorAll('button')).find(b=>b.dataset.documentReview===String(doc.id)&&b.getClientRects().length);
+          const target=trigger||(active?.isConnected&&active!==document.body?active:document.querySelector('main h1, main h2, main'));
+          if(target&&!target.matches('button,a,[tabindex]'))target.tabIndex=-1;
+          target?.focus();
         });
       };
     },[]);
     useEffect(()=>{
+      if(restoring)return;
       let here=true;
       read(doc,pet,file,controller.signal).then(response=>{
         if(!here)return;
@@ -343,7 +385,7 @@
         setResult({...parsed,status:outcome,partial:response?.partial});
       }).catch(()=>{if(here)setResult({status:'unavailable',suggestions:[]});});
       return()=>{here=false};
-    },[attempt]);
+    },[attempt,restoring]);
     function retry(){
       setResult(null);setSummary('');setPages([]);
       requestAnimationFrame(()=>summaryRef.current?.focus());
@@ -372,7 +414,7 @@
       objectURL.current=null;setPreview(null);originalToggle.current?.focus();
     }
     const sameShape=!!result&&pending.shape===shapeOf(result.suggestions);
-    const canManual=!!result&&(sameShape||!pending.shape);
+    const canManual=!restoring&&!!result&&(sameShape||!pending.shape);
     const closeReview=()=>{
       if(discarding){setDiscarding(false);requestAnimationFrame(()=>discardButton.current?.focus());}
       else close();
@@ -422,7 +464,7 @@
           {blocked&&<p role="alert">A previous save could not be verified. Check the pet’s records before trying again. Discard this draft only after reviewing them.</p>}
           <p className="muted">The original is saved in Documents. Choose which details to keep, review them, then save only those selected.</p>
           {hasChanges&&<p className="muted">{draftUnavailable?'This device could not keep your draft after closing.':'Unfinished reviews stay on this device for up to seven days.'} No medical records change until you save.</p>}
-          {!result?<p role="status">Reading the document locally…</p>:<>
+          {!result?<p role="status">{restoring?'Opening unfinished review…':'Reading the document locally…'}</p>:<>
             {noRead[result.status]?<><p role="status">{noRead[result.status]}</p>
               {result.status!=='unsupported'&&<button type="button" onClick={retry} className="btn ghost" disabled={busy}>Retry reading document</button>}</>:
               !result.suggestions.length&&<p role="status">No clear chart details were found.</p>}
