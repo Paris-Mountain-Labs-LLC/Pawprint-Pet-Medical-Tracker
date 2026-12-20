@@ -66,8 +66,8 @@ function extract(pages, { today = new Date().toLocaleDateString('sv-SE') } = {})
     return !Number.isNaN(+stamp)&&stamp.toISOString().slice(0,10)===value?value:'';
   };
   const weight=[];
-  const labeledWeights=matches(/^(?:current |body )?weight\s*:\s*(.+)$/i);
-  const narrativeWeights=matches(/^(?:(?:his|her|their|the patient's|the pet's) )?weight today (?:is|was)\s+(\d{1,4}(?:\.\d{1,3})?\s*(?:kg|kgs|kilograms?|lbs?|pounds?))\b/i);
+  const labeledWeights=matches(/^(?:DOB:\s*)?(?:current |body )?weight\s*:\s*(.+)$/i);
+  const narrativeWeights=matches(/(?:^|[.!?]\s+)(?:(?:his|her|their|the patient's|the pet's) )?weight today (?:is|was)\s+(\d{1,4}(?:\.\d{1,3})?\s*(?:kg|kgs|kilograms?|lbs?|pounds?))\b/i);
   const rawWeights=[...labeledWeights,...narrativeWeights], imperial=0.45359237;
   const unit=s=>/^k/i.test(s)?'kg':'lb';
   const toKg=(v,u)=>u==='kg'?v:v*imperial;
@@ -102,10 +102,14 @@ function extract(pages, { today = new Date().toLocaleDateString('sv-SE') } = {})
       /\b(?:discontinued|stop|stopped|declined|discussed|historical|previous|administered|invoiced|expired|completed)\b/i.test(v))continue;
     const nearby=lines.filter(x=>x.page===l.page&&x.index>l.index&&x.index<=l.index+4&&
       !meds.some(([,m])=>m.page===l.page&&m.index>l.index&&m.index<=x.index));
-    const expired=matches(/^(?:prescription status|medication status)\s*:\s*((?:expired|completed|discontinued|historical|administered)[\w .-]*)$/i,nearby).length||
-      matches(/^(?:prescription expir(?:es|y|ation date)|expires)\s*:\s*(.+)$/i,nearby).some(([value])=>{
-        const normalized=value.replace(/^(\d{1,2}\/\d{1,2}\/)(\d{2})$/,(_,prefix,year)=>prefix+'20'+year);
-        const when=date(normalized);return when&&when<today;
+    const labelBlock=lines.filter(x=>x.page===l.page&&x.index>l.index&&x.index<=l.index+12&&
+      !meds.some(([,m])=>m.page===l.page&&m.index>l.index&&m.index<=x.index));
+    const expired=matches(/^(?:prescription status|medication status)\s*:\s*((?:expired|completed|discontinued|historical|administered)[\w .-]*)$/i,labelBlock).length||
+      labelBlock.some(({text})=>{
+        const expiry=text.match(/^(?:prescription expir(?:es|y|ation date)|expires)\s*:\s*(.*)$/i);
+        if(!expiry)return false;
+        const normalized=expiry[1].replace(/^(\d{1,2}\/\d{1,2}\/)(\d{2})$/,(_,prefix,year)=>prefix+'20'+year);
+        const when=date(normalized);return !when||when<today;
       });
     const given=nearby.some(({text})=>/^(?:(?:directions|instructions|note|treatment)\s*:\s*)?(?:we (?:successfully )?)?(?:already )?(?:administered|gave|injected)\b/i.test(text));
     if(expired||given){warnings.push('An expired or historical prescription was not suggested as an active medication.');continue;}

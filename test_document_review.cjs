@@ -63,6 +63,11 @@ assert.equal(rotatedLabel.suggestions[0].fields.date,undefined);
 assert.equal(extract(pages('Weight: 83.5 Ibs')).suggestions.length,0);
 assert.equal(extract(pages('Weight: 83.5 Ibs (15 kg)')).suggestions.length,0);
 
+const narrativeWithPrefix=extract(pages('Visit Summary\nApril 21, 2026\nVital signs. His weight today was 59 pounds, compared with 78 pounds last year.'));
+assert.equal(narrativeWithPrefix.suggestions.find(x=>x.kind==='weight').fields.weight.value,59);
+assert.equal(narrativeWithPrefix.suggestions.find(x=>x.kind==='weight').fields.date.value,'2026-04-21');
+assert.equal(extract(pages('DOB: Weight: 9.3 LBS')).suggestions[0].fields.weight.value,9.3);
+assert.equal(extract(pages('Medication: FictionalMed\nQuantity:\nRefills:\nOther:\nExpires:\nInstructions:\n06/05/25')).suggestions.length,0);
 console.log('Document extraction: evidence, ambiguity, units, doses, and scheduled vs follow-up passed');
 
 function pdf() {
