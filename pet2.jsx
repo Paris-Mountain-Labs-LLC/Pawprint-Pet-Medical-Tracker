@@ -221,7 +221,7 @@
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   {d.reviewedAt&&<span className="pill sage" title="Document details reviewed">Reviewed</span>}
-                  {d.filePath && <button className="btn ghost sm" type="button" onClick={()=>openModal('documentReview',{...d,petId:pet.id})}>Review details</button>}
+                  {d.filePath && <button className="btn ghost sm" type="button" data-document-review={d.id} aria-label={'Review details: '+d.name} onClick={()=>openModal('documentReview',{...d,petId:pet.id})}>Review details</button>}
                   <button className="btn ghost sm" type="button" onClick={() => openModal('upload', { ...d, petId: pet.id })} style={{ flex: 1, justifyContent: 'center' }}><I name="edit" size={14} /> Edit</button>
                   <button className="btn ghost sm" type="button" onClick={() => removeItem(`/api/documents/${d.id}`, `Delete "${d.name}"?`)} style={{ flex: 1, justifyContent: 'center' }}><I name="x" size={14} /> Delete</button>
                 </div>

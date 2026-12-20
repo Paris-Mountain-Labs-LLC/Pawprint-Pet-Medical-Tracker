@@ -165,7 +165,7 @@ app.serve_forever()
     const docid=saved.documents.fern[0].id;
     const denied=await page.request.post(origin+'/api/documents/recognize',{headers,data:{documentId:docid,petId:'maple'}});
     assert.equal(denied.status(),404);
-    await button('Review details').click();
+    await page.getByRole('button',{name:/^Review details:/}).click();
     await choose(/^Keep weight/).check();
     await confirm.click();
     await page.getByRole('status').filter({hasText:/^Saved and verified\.$/}).waitFor();
@@ -178,14 +178,14 @@ app.serve_forever()
     assert.deepEqual(saved.visits,start.visits);
     assert.deepEqual(saved.reminders,start.reminders);
     await button('Done').click();
-    await button('Review details').click();
+    await page.getByRole('button',{name:/^Review details:/}).click();
     await choose(/^Keep weight/).check();
     await confirm.click();
     await page.getByRole('alert').filter({hasText:'A similar entry already exists'}).waitFor();
     assert.equal(writes.filter(p=>p==='/api/weights').length,1);
     assert.equal((await snapshot()).weight.fern.length,1);
     await button('Done').click();
-    await button('Review details').click();
+    await page.getByRole('button',{name:/^Review details:/}).click();
     await choose(/^Keep vet contact/).check();
     await choose(/^Keep weight/).check();
     await choose(/^Keep medication/).check();

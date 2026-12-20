@@ -508,3 +508,55 @@ body:has(.form-dialog[open]),body:has(.sidebar.open){overflow:hidden}
 .scan-review .scan-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 .scan-review .scan-fields[hidden] { display: none; }
 .scan-review .scan-choice { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+
+/* Receipt review keeps its action area visible while only the details scroll. */
+.document-review-dialog .modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  overflow: hidden;
+}
+.document-review-dialog .scan-review {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.document-review-dialog .modal-h,
+.document-review-dialog .scan-review-actions { flex: none; }
+.document-review-dialog .scan-review-actions {
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.document-review-dialog .scan-review-actions p { margin: 0 0 4px; }
+.document-review-dialog .scan-review-actions p:empty { display: none; }
+.document-review-dialog .scan-review-actions > div,
+.document-review-dialog .scan-source-actions,
+.document-review-dialog .scan-add-manual > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.document-review-dialog .scan-review-actions > div { justify-content: flex-end; }
+.document-review-dialog .scan-review-actions [role=group] p { flex-basis: 100%; }
+.document-review-dialog .btn, .document-review-dialog .scan-choice,
+.document-review-dialog .scan-fields label:has(input[type=checkbox]) { min-height: 44px; }
+.document-review-dialog .btn { white-space: normal; }
+.document-review-dialog .scan-choice,
+.document-review-dialog .scan-fields label:has(input[type=checkbox]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.document-review-dialog .scan-choice { padding: 4px 7px; border: 1px solid var(--control-border,#746759); border-radius: 8px; cursor: pointer; }
+.document-review-dialog .input { border-color: var(--control-border,#746759); }
+.document-review-dialog .scan-choice input,
+.document-review-dialog .scan-fields input[type=checkbox] { flex: none; width: 1.125rem; height: 1.125rem; }
+.document-review-dialog .scan-source-text pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.document-review-dialog .scan-add-manual .input { flex: 1 1 12rem; min-width: 0; }
+@media (max-width: 370px) {
+  .document-review-dialog .scan-review { padding-inline: 14px; }
+}
+.document-review-dialog .scan-preview iframe { width: 100%; height: 45dvh; min-height: 200px; border: 1px solid var(--control-border,#746759); }
+.document-review-dialog .scan-preview img { display: block; max-width: 100%; height: auto; }

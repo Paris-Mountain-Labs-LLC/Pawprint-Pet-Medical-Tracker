@@ -26,7 +26,7 @@ function multipart(fields, files) {
 
 function createHTTP(request = globalThis.fetch.bind(globalThis)) {
   async function send(url, method, value) {
-    const options = {method, cache:'no-store', redirect:'error', mode:'same-origin'};
+    const options = {method, cache:'no-store', redirect:'error', mode:'same-origin', referrerPolicy:'same-origin'};
     if (value instanceof FormData) options.body = value;
     else if (value !== undefined) {
       options.headers = {'Content-Type':'application/json'};

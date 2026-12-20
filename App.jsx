@@ -274,6 +274,7 @@
     const scheduleCount = (D.care || []).filter(c=>!c.snooze && c.days<=0).length;
 
     function applyData(next) {
+      window.PawprintPruneDocumentReviewDrafts?.(next);
       if (modal?.type==='pet' && !data.pets.length && next.pets.length) setModal(null);
       setFailed(false);
       window.DATA = next;
