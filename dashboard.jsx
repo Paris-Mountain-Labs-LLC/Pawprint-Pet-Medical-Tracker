@@ -13,8 +13,8 @@
       <div className="card pad" style={{ display: 'flex', gap: 13, alignItems: 'center' }}>
         <div className={'itile ' + tone} style={{ width: 46, height: 46 }}><I name={icon} size={22} /></div>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: 'var(--disp)', fontSize: 24, fontWeight: 700, lineHeight: 1 }}>{value}</div>
-          <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 600, marginTop: 3 }}>{label}</div>
+          <div style={{ fontFamily: 'var(--disp)', fontSize: '1.5rem', fontWeight: 700, lineHeight: 1 }}>{value}</div>
+          <div style={{ fontSize: '0.78125rem', color: 'var(--muted)', fontWeight: 600, marginTop: 3 }}>{label}</div>
         </div>
         {sub && <div style={{ marginLeft: 'auto' }}>{sub}</div>}
       </div>
@@ -46,14 +46,14 @@
       <div className="content rise">
         {/* welcome banner */}
         <div className="card" style={{ overflow: 'hidden', marginBottom: 18, position: 'relative',
-          background: 'linear-gradient(110deg,#FFF 60%, #FCEFE9)' }}>
+          background: 'linear-gradient(110deg,var(--card) 60%,var(--hero))' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 26px', gap: 20 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className={'pill '+(dueCount?'coral':'sage')} style={{ marginBottom: 10 }}>
                 <I name={dueCount?'bell':'check'} size={13} /> {D.demo?'Demo household':dueCount?'Care due':'Nothing due today'}
               </div>
-              <h2 style={{ fontSize: 27 }}>{greeting}, {D.household.name.split(' ')[0]}</h2>
-              <p style={{ color: 'var(--ink2)', fontWeight: 500, fontSize: 14.5, marginTop: 6, maxWidth: 460 }}>
+              <h2 style={{ fontSize: '1.6875rem' }}>{greeting}, {D.household.name.split(' ')[0]}</h2>
+              <p style={{ color: 'var(--ink2)', fontWeight: 500, fontSize: '0.90625rem', marginTop: 6, maxWidth: 460 }}>
                 {dateText} · <b style={{ color: 'var(--coral-d)' }}>{dueCount} care item{dueCount === 1 ? '' : 's'}</b> {dueCount===1?'needs':'need'} your attention
                 {nextVisit ? <> and {petById(nextVisit.petId)?.name}'s {nextVisit.title.toLowerCase()} is {nextDays===0?'today':nextDays===1?'tomorrow':'in '+nextDays+' days'}.</> : <>.</>}
               </p>
@@ -83,8 +83,8 @@
             <window.CareList {...{act,go,openModal,removeItem}} />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '2px 2px 12px' }}>
-                <h3 style={{ fontSize: 17 }}>Your companions</h3>
-                <button className="link" onClick={() => openModal('pet')} style={{ color: 'var(--coral)', fontWeight: 700, fontSize: 13, border: 'none', background: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <h3 style={{ fontSize: '1.0625rem' }}>Your companions</h3>
+                <button className="link" onClick={() => openModal('pet')} style={{ color: 'var(--coral)', fontWeight: 700, fontSize: '0.8125rem', border: 'none', background: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
                   <I name="plus" size={15} /> Add a pet
                 </button>
               </div>
@@ -95,12 +95,12 @@
                   const dueCount = reminders.filter(r => r.petId === p.id && r.days <= 0).length;
                   return (
                     <button className="card" key={p.id} onClick={() => go('pet', p.id)}
-                      style={{ padding: 16, textAlign: 'left', border: '1px solid var(--line)', background: '#fff' }}>
+                      style={{ padding: 16, textAlign: 'left', border: '1px solid var(--line)', background: 'var(--card)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 13 }}>
                         <window.Avatar pet={p} size={52} ring />
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontFamily: 'var(--disp)', fontSize: 19, fontWeight: 700, lineHeight: 1.1 }}>{p.name}</div>
-                          <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 500 }}>{p.breed} · {p.ageText}</div>
+                          <div style={{ fontFamily: 'var(--disp)', fontSize: '1.1875rem', fontWeight: 700, lineHeight: 1.1 }}>{p.name}</div>
+                          <div style={{ fontSize: '0.78125rem', color: 'var(--muted)', fontWeight: 500 }}>{p.breed} · {p.ageText}</div>
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
@@ -108,7 +108,7 @@
                         <span className="pill gray">{p.weight==null?'No weight':p.weight+' '+p.weightUnit}</span>
                       </div>
                       <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '8px 10px 4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--muted)', fontWeight: 700 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6875rem', color: 'var(--muted)', fontWeight: 700 }}>
                           <span>WEIGHT HISTORY</span>
                           <span style={{ color: last >= first ? 'var(--sage-d)' : 'var(--coral-d)' }}>
                             {last >= first ? '▲' : '▼'} {Math.abs(last - first).toFixed(1)} {p.weightUnit}
@@ -134,8 +134,8 @@
                   return (
                     <div className="lrow" key={i} style={{ alignItems: 'flex-start' }}>
                       <div style={{ textAlign: 'center', width: 44, flex: 'none' }}>
-                        <div style={{ fontFamily: 'var(--disp)', fontSize: 21, fontWeight: 700, lineHeight: 1 }}>{d.getDate()}</div>
-                        <div style={{ fontSize: 10.5, color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase' }}>{U.MON[d.getMonth()]}</div>
+                        <div style={{ fontFamily: 'var(--disp)', fontSize: '1.3125rem', fontWeight: 700, lineHeight: 1 }}>{d.getDate()}</div>
+                        <div style={{ fontSize: '0.65625rem', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase' }}>{U.MON[d.getMonth()]}</div>
                       </div>
                       <div style={{ width: 8, height: 8, borderRadius: 99, marginTop: 6, flex: 'none', background: 'var(--' + (k.tone === 'gray' ? 'muted' : k.tone) + ')' }}></div>
                       <div className="meta">
@@ -157,7 +157,7 @@
                   <div className="meta"><b>Medications</b><span>{Object.values(D.meds || {}).reduce((total, rows) => total + rows.length, 0)} active prescriptions</span></div><span className="pill gray">{Object.values(D.meds || {}).reduce((total, rows) => total + rows.length, 0)} active</span></div>
                 <div className="lrow"><div className="itile blue" style={{ width: 38, height: 38 }}><I name="doc" size={18} /></div>
                   <div className="meta"><b>Documents</b><span>{Object.values(D.documents || {}).reduce((total, rows) => total + rows.length, 0)} files stored</span></div>
-                  <button className="link" onClick={() => go('documents')} style={{ border: 'none', background: 'none', color: 'var(--coral)', fontWeight: 700, fontSize: 13 }}>Open</button></div>
+                  <button className="link" onClick={() => go('documents')} style={{ border: 'none', background: 'none', color: 'var(--coral)', fontWeight: 700, fontSize: '0.8125rem' }}>Open</button></div>
               </div>
             </div>
           </div>
