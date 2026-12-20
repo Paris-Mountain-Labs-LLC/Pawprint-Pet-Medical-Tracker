@@ -437,8 +437,8 @@
     };
     return <dialog ref={ref} className="form-dialog document-review-dialog" aria-labelledby={id} onCancel={e=>{e.preventDefault();closeReview()}}>
       <section className="modal">
-        <div className="modal-h"><h3 id={id} ref={heading} tabIndex={-1}>Review document details</h3></div>
         <div className="scan-review">
+          <h3 id={id} ref={heading} tabIndex={-1}>Review document details</h3>
           <p><b>{doc.name}</b> · {pet.name}{reviewedAt&&<> · <span className="pill sage">Reviewed</span></>}</p>
           <div className="scan-source-actions">
             {nativeViewer?<button type="button" ref={originalToggle} className="btn ghost" aria-label={'View original: '+doc.name}
@@ -474,6 +474,13 @@
           {blocked&&<p role="alert">A previous save could not be verified. Check the pet’s records before trying again. Discard this draft only after reviewing them.</p>}
           <p className="muted">The original is saved in Documents. Choose which details to keep, review them, then save only those selected.</p>
           {hasChanges&&<p className="muted">{draftUnavailable?'This device could not keep your draft after closing.':'Unfinished reviews stay on this device for up to seven days.'} No medical records change until you save.</p>}
+          {discarding?<div className="scan-draft scan-discard" role="group" aria-label="Discard unsaved changes?">
+            <p>Discard unsaved changes? The original and any saved records will stay.</p>
+            <button type="button" className="btn ghost" ref={discardCancel} onClick={closeReview}>Keep editing</button>
+            <button type="button" className="btn ghost" onClick={discard}>Discard draft</button>
+          </div>:
+            (hasChanges||blocked)&&<button type="button" ref={discardButton} className="btn ghost" disabled={busy}
+              onClick={()=>{setDiscarding(true);requestAnimationFrame(()=>discardCancel.current?.focus());}}>Discard changes</button>}
           {!result?<p role="status">{restoring?'Opening unfinished review…':'Reading the document locally…'}</p>:<>
             {noRead[result.status]?<><p role="status">{noRead[result.status]}</p>
               {result.status!=='unsupported'&&<button type="button" onClick={retry} className="btn ghost" disabled={busy}>Retry reading document</button>}</>:
@@ -490,26 +497,18 @@
               </select><button type="button" className="btn ghost" disabled={!manualKind||busy} onClick={addManual}>Add to review</button></div>
             </div>}
             {canManual&&!!suggestions.length&&<form id={id+'-form'} onSubmit={saveSelected} aria-busy={busy}>
+              <p className="visually-hidden" role="status">{selectedIndexes.length?'Selected entries: '+selectedIndexes.length:''}</p>
               {suggestions.map((draft,i)=>statuses[i]?.state!=='saved'&&<Draft key={i+'-'+draft.kind} draft={draft} index={i} pet={pet} patient={result.patient}
                 selected={!!selected[i]} status={statuses[i]} busy={busy||blocked} onSelect={choose} edits={pending.edits[i]} onEdit={edit}/>)}
             </form>}
           </>}
         </div>
         <footer className="scan-review-actions">
-          {discarding?<div role="group" aria-label="Discard unsaved changes?">
-            <p>Discard unsaved changes? The original and any saved records will stay.</p>
-            <button type="button" className="btn ghost" ref={discardCancel} onClick={closeReview}>Keep editing</button>
-            <button type="button" className="btn ghost" onClick={discard}>Discard draft</button>
-          </div>:<>
-            <p role="status">{result&&canManual&&selectedIndexes.length?selectedIndexes.length+' selected':''}</p>
-            <div>
-              {(hasChanges||blocked)&&<button type="button" ref={discardButton} className="btn ghost" disabled={busy}
-                onClick={()=>{setDiscarding(true);requestAnimationFrame(()=>discardCancel.current?.focus());}}>Discard changes</button>}
-              <button type="button" className="btn ghost" disabled={busy} onClick={close}>Done</button>
-              {result&&canManual&&suggestions.some((_,index)=>statuses[index]?.state!=='saved')&&!blocked&&
-                (!summary||selectedIndexes.length>0)&&<button className="btn primary" form={id+'-form'} type="submit" disabled={busy||!selectedIndexes.length}>{busy?'Saving…':'Save selected'}</button>}
-            </div>
-          </>}
+          <div>
+            <button type="button" className="btn ghost" disabled={busy} onClick={closeReview}>Done</button>
+            {result&&canManual&&!discarding&&suggestions.some((_,index)=>statuses[index]?.state!=='saved')&&!blocked&&
+              (!summary||selectedIndexes.length>0)&&<button className="btn primary" form={id+'-form'} type="submit" disabled={busy||!selectedIndexes.length}>{busy?'Saving…':'Save selected'}</button>}
+          </div>
         </footer>
       </section>
     </dialog>;

@@ -565,6 +565,20 @@ body:has(.form-dialog[open]),body:has(.sidebar.open){overflow:hidden}
 .document-review-dialog .scan-preview iframe { width: 100%; height: 45dvh; min-height: 200px; border: 1px solid var(--control-border,#746759); }
 .document-review-dialog .scan-preview img { display: block; max-width: 100%; height: auto; }
 
+.document-review-dialog .scan-review > h3 { margin-block: 2px 8px; overflow-wrap: anywhere; }
+.document-review-dialog .scan-discard .btn { margin-inline-end: 6px; }
+@media (max-width: 480px) {
+  .document-review-dialog .scan-review-actions > div:has(button + button) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,2fr);
+  }
+  .document-review-dialog .scan-review-actions .btn {
+    justify-content: center;
+    padding: 6px 4px;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Keep the familiar Pawprint colours, with clear control edges and no web font load. */
 body{font-size:1rem}
 :where(button,input,select,textarea,summary){font-family:inherit}
