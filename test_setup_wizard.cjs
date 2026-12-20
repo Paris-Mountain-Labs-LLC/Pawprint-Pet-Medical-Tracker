@@ -73,9 +73,13 @@ async function exercise(browser,root){
     await title('Add a document');
     await page.locator('input[name="file"]').setInputFiles({name:'rabies.png',mimeType:'image/png',buffer:PNG});
     await button('Save and add another').click();
+    await title('Review document details');
+    await button('Done').click();
     await page.getByText('Already saved: rabies.png', {exact:false}).waitFor();
     await page.locator('input[name="file"]').setInputFiles({name:'exam.png',mimeType:'image/png',buffer:PNG});
     await button('Save document').click();
+    await title('Review document details');
+    await button('Done').click();
     await title('Add a date to remember');
     await page.getByLabel('Title (required)').fill('Fictional checkup');
     await page.getByLabel('Date (required)').fill('2099-03-09');

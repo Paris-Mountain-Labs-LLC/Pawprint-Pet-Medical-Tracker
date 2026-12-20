@@ -311,6 +311,7 @@
     const openModal = (type, item = null, initialDate, preferredPet) => {
       setNavOpen(false);setModal({ type, item, initialDate, preferredPet });
     };
+    const reviewUpload=(doc,petId,file)=>setModal({type:'documentReview',item:{...doc,petId},file});
     async function removeItem(path, message) {
       if (message && !window.confirm(message)) return;
       const res = await fetch(API_BASE + path, { method: 'DELETE' });
@@ -544,7 +545,7 @@
           <div role="status" className={notice?'care-notice':'visually-hidden'}>{notice}</div>
         </main>
 
-        {modal?.type==='vetExport' ? <window.VetExport data={D} pet={pet} close={()=>setModal(null)}/> : modal && <window.AppModal type={modal.type} item={modal.item} initialDate={modal.initialDate} preferredPet={modal.preferredPet} pet={screen === 'pet' ? pet : null} onClose={() => setModal(null)} onSaved={applyData} />}
+        {modal?.type==='documentReview' ? <window.PawprintDocumentReview doc={modal.item} pet={D.pets.find(p=>p.id===modal.item.petId)} file={modal.file} onClose={()=>setModal(null)} onSaved={applyData}/> : modal?.type==='vetExport' ? <window.VetExport data={D} pet={pet} close={()=>setModal(null)}/> : modal && <window.AppModal type={modal.type} item={modal.item} initialDate={modal.initialDate} preferredPet={modal.preferredPet} pet={screen === 'pet' ? pet : null} onClose={() => setModal(null)} onSaved={applyData} onReview={reviewUpload} />}
       </div>
     );
   }

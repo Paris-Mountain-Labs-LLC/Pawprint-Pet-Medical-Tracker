@@ -1,0 +1,110 @@
+'use strict';
+
+// Evidence-first parser for clearly labeled English vet documents. No inference or writes.
+function extract(pages) {
+  const suggestions = [], warnings = [], lines = [];
+  for (const item of Array.isArray(pages) ? pages.slice(0,6) : []) {
+    if (!Number.isInteger(item.page) || item.page<1 || typeof item.text!=='string') continue;
+    const sections = item.text.slice(0,12000).split(/\r?\n/);
+    sections.forEach((raw,i)=>{
+      const text=raw.trim().slice(0,500);
+      if(text)lines.push({page:item.page,text,index:i});
+    });
+  }
+  const src=({page,text})=>({page,text});
+  const field=(value,line)=>({value,source:src(line)});
+  const matches=(rx,list=lines)=>list.flatMap(line=>{
+    const hit=line.text.match(rx);return hit?[[hit[1].trim(),line]]:[];
+  }).filter(([value])=>value);
+  const add=(kind,fields,issues=[])=>suggestions.push({kind,fields,issues});
+  const single=(key,candidates,fields,issues,label)=>{
+    const unique=new Set(candidates.map(([v])=>v.toLowerCase().replace(/\s+/g,' ')));
+    if(unique.size>1)issues.push('More than one '+label+' was found. Check the document.');
+    else if(unique.size===1)fields[key]=field(...candidates[0]);
+  };
+  const clinic=[];
+  const vet={};
+  single('name',matches(/^(?:clinic(?: name)?|vet clinic|veterinary clinic|animal hospital)\s*:\s*(.{1,160})$/i),vet,clinic,'clinic');
+  if (vet.name) {
+    const page=lines.filter(l=>l.page===vet.name.source.page);
+    for (const [key,rx] of Object.entries({
+      contact:/^(?:doctor|provider|veterinarian|vet)\s*:\s*(.{1,160})$/i,
+      phone:/^(?:clinic )?(?:phone|tel)\s*:\s*([\d (+).\-]{7,32}(?:\s*x\d{1,6})?)$/i,
+      email:/^(?:clinic )?e-?mail\s*:\s*([^\s@]+@[^\s@]+\.[^\s@]+)$/i,
+      address:/^(?:clinic address|address)\s*:\s*(.{1,200})$/i
+    }))single(key,matches(rx,page),vet,clinic,key);
+    add('vet',vet,clinic);
+  } else warnings.push(...clinic);
+  const patient={};
+  single('name',matches(/^(?:patient(?: name)?|pet(?: name)?)\s*:\s*(.{1,100})$/i),patient,warnings,'patient');
+  if(!patient.name&&warnings.some(w=>w.includes('one patient')))return {
+    version:1,status:'ready',suggestions:[],warnings:['More than one patient is named. Upload a document for one pet to review suggestions.']
+  };
+  const date=(text)=>{
+    let hit=text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+    if(!hit) {
+      const us=text.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
+      if(us)hit=[us[0],us[3],us[1].padStart(2,'0'),us[2].padStart(2,'0')];
+    }
+    if(!hit)return '';
+    const value=hit.slice(1).join('-'), stamp=new Date(value+'T00:00:00Z');
+    return !Number.isNaN(+stamp)&&stamp.toISOString().slice(0,10)===value?value:'';
+  };
+  const weight=[];
+  const rawWeights=matches(/^(?:current |body )?weight\s*:\s*(.+)$/i);
+  for(const [s,line] of rawWeights) {
+    const m=s.match(/^(\d{1,4}(?:\.\d{1,3})?)\s*(kg|kgs|kilograms?|lb|lbs|pounds?)\.?$/i);
+    if(m&&Number(m[1])>0)weight.push([Number(m[1]),/^k/i.test(m[2])?'kg':'lb',line]);
+  }
+  if(weight.length&&new Set(weight.map(([v,u])=>v+u)).size===1&&weight.length===rawWeights.length) {
+    const [value,u,l]=weight[0], f={weight:field(value,l),weightUnit:field(u,l)}, issues=[];
+    const dates=matches(/^(?:visit date|date of (?:visit|service)|weigh(?:t|ing) date)\s*:\s*(.+)$/i,lines.filter(x=>x.page===l.page))
+      .map(([v,source])=>[date(v),source]).filter(([v])=>v);
+    single('date',dates,f,issues,'measurement date');
+    if(!f.date)issues.push('Confirm the measurement date.');
+    add('weight',f,issues);
+  } else if(rawWeights.length)warnings.push('The current weight or unit is unclear. No weight was filled in.');
+  const meds=matches(/^(?:prescribed medication|medication|prescription|drug)\s*:\s*([\p{L}\d][^;]{0,120})$/iu);
+  for(const [v,l] of meds.slice(0,10)) {
+    if(/^(?:none|n\/a|not applicable|see below)$/i.test(v)||/\b(?:discontinued|stop|stopped|declined|discussed|historical|previous)\b/i.test(v))continue;
+    const nearby=lines.filter(x=>x.page===l.page&&x.index>l.index&&x.index<=l.index+4&&
+      !meds.some(([,m])=>m.page===l.page&&m.index>l.index&&m.index<=x.index));
+    const f={name:field(v,l)}, issues=[];
+    single('dose',matches(/^dose\s*:\s*(.{1,150})$/i,nearby),f,issues,'dose');
+    single('freq',matches(/^(?:frequency|schedule)\s*:\s*(.{1,150})$/i,nearby),f,issues,'frequency');
+    const direction=matches(/^(?:directions|instructions|sig)\s*:\s*(.{1,220})$/i,nearby);
+    if(direction.length===1) {
+      const [words,dl]=direction[0];
+      const dose=words.match(/^Give\s+(\d+(?:\.\d+)?\s+(?:tablet|capsule|mL|mg)s?)\b/i);
+      const freq=words.match(/\b(every\s+\d+\s+(?:hours?|days?)|(?:once|twice)\s+daily)\b/i);
+      if(dose&&!f.dose&&!issues.some(v=>v.includes('dose')))f.dose=field(dose[1],dl);
+      if(freq&&!f.freq&&!issues.some(v=>v.includes('frequency')))f.freq=field(freq[1],dl);
+    }
+    if(!f.dose||!f.freq)issues.push('Check the original instructions. Drug strength is not the dose.');
+    add('medication',f,issues);
+  }
+  const booked=matches(/^(?:(?:next )?appointment (?:scheduled|booked|confirmed)|(?:scheduled|booked|confirmed) appointment)\s*:\s*(.+)$/i);
+  for (const [v,l] of booked.slice(0,6)) {
+    if(/\b(?:cancelled|canceled|tentative|pending|not confirmed)\b/i.test(v))continue;
+    const when=date(v);
+    if(!when){warnings.push('A booked appointment was mentioned without a clear date.');continue;}
+    const f={title:field('Vet appointment',l),date:field(when,l)};
+    const clock=v.match(/\b(\d{1,2}):([0-5]\d)\s*(AM|PM)?\b/i);
+    if(clock) {
+      let hour=+clock[1];
+      if(clock[3]&&hour>=1&&hour<=12)hour=hour%12+(clock[3].toUpperCase()==='PM'?12:0);
+      else if(clock[3]||hour>23||hour<13)hour=null; // ambiguous without AM/PM before 13:00
+      if(hour!==null)f.time=field(String(hour).padStart(2,'0')+':'+clock[2],l);
+    }
+    if(vet.name?.source.page===l.page)f.place=vet.name;
+    add('appointment',f,f.time?[]:['Check the appointment time before saving.']);
+  }
+  for (const [detail,l] of matches(/^(?:follow[ -]?up|recheck|recommended follow[ -]?up)\s*:\s*(.{1,220})$/i).slice(0,6)) {
+    const f={title:field('Vet follow-up',l),detail:field(detail,l)};
+    const when=date(detail);
+    if(when)f.due=field(when,l);
+    add('reminder',f,f.due?[]:['Choose a reminder date. This is not a booked appointment.']);
+  }
+  return {version:1,status:lines.length?'ready':'no_text',suggestions:suggestions.slice(0,20),warnings,patient:patient.name};
+}
+module.exports={extract};

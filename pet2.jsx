@@ -220,6 +220,7 @@
                     : <button className="iconbtn" type="button" disabled title="Only document metadata is stored" style={{ width: 34, height: 34 }}><I name="download" size={16} /></button>}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
+                  {d.filePath && <button className="btn ghost sm" type="button" onClick={()=>openModal('documentReview',{...d,petId:pet.id})}>Review details</button>}
                   <button className="btn ghost sm" type="button" onClick={() => openModal('upload', { ...d, petId: pet.id })} style={{ flex: 1, justifyContent: 'center' }}><I name="edit" size={14} /> Edit</button>
                   <button className="btn ghost sm" type="button" onClick={() => removeItem(`/api/documents/${d.id}`, `Delete "${d.name}"?`)} style={{ flex: 1, justifyContent: 'center' }}><I name="x" size={14} /> Delete</button>
                 </div>

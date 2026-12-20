@@ -5,7 +5,7 @@
   const prompts=[
     'A name and species are all you need to start. Add the other details later.',
     'Save a clinic once and reuse it for your other pets.',
-    'Add a rabies certificate, vaccine record, or visit summary. Files stay as originals; they don’t fill in vaccine dates.',
+    'Add a rabies certificate, vaccine record, or visit summary. The original stays saved. Any details we can read are yours to review.',
     'Record an appointment you’ve booked, or remind yourself to call the vet.',
     'Here’s what you’ve saved. Preview what you could take to boarding, grooming, or a new vet.'
   ];
@@ -27,6 +27,7 @@
     const [clinic,setClinic]=useState('');
     const [dateKind,setDateKind]=useState('visit'),[docCount,setDocCount]=useState(0);
     const [busy,setBusy]=useState(false),[error,setError]=useState(''),[report,setReport]=useState(false);
+    const [review,setReview]=useState(null);
     const heading=useRef(null), lock=useRef(false);
     useEffect(()=>{heading.current?.focus();window.scrollTo(0,0)},[step]);
     const store=window.PawprintData;
@@ -79,6 +80,9 @@
           if(!file?.size)throw Error('Choose a document or skip this step.');
           form.set('name',String(form.get('name')||'').trim()||file.name);
           next=await store.save(formChange('upload',null,form));
+          const old=new Set((data.documents[id]||[]).map(doc=>doc.id));
+          const added=(next.documents[id]||[]).filter(doc=>!old.has(doc.id)&&doc.filePath);
+          if(added.length===1 && window.PawprintDocumentReview)setReview({doc:added[0], pet, file});
         } else {
           const when=String(form.get(dateKind==='visit'?'date':'due')||'');
           if(when<data.today)throw Error('Choose today or a future date.');
@@ -168,6 +172,7 @@
             <button className="btn primary" type="submit" disabled={busy}>{busy?'Saving…':['Save pet','Save vet','Save document',dateKind==='visit'?'Save appointment':'Save reminder'][step]}</button>
           </div>
         </form>}
+        {review&& <window.PawprintDocumentReview {...review} onSaved={onData} onClose={()=>setReview(null)}/>}
         {error && <p role="alert" className="setup-error">{error}</p>}
         <button className="btn ghost setup-pause" type="button" disabled={busy} onClick={()=>transition(step,'paused')}>Finish later</button>
       </section>

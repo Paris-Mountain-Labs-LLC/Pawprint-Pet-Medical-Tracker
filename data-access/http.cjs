@@ -41,6 +41,7 @@ function createHTTP(request = globalThis.fetch.bind(globalThis)) {
   return {
     version: 1,
     load: () => send('/api/data', 'GET'),
+    recognizeDocument: reference => send('/api/documents/recognize','POST',reference),
     setup: Object.freeze({
       load: () => send('/api/first-setup','GET'),
       save: value => send('/api/first-setup','PUT',value)

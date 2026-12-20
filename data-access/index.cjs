@@ -20,7 +20,8 @@ function createStore(provider) {
     documentURL: (id, options) => provider.documentURL(id, options),
     exportURL: format => provider.exportURL(format),
     photoURL: pet => provider.photoURL(pet),
-    readFile: (url, signal) => provider.readFile(url, signal)
+    readFile: (url, signal) => provider.readFile(url, signal),
+    recognizeDocument: request => provider.recognizeDocument?.(request) ?? {status:"unavailable",pages:[]}
   });
 }
 
