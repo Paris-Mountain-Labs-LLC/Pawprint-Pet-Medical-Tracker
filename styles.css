@@ -669,3 +669,8 @@ button.cal-cell{min-height:44px;aspect-ratio:auto}
  .cal-dots span,.calendar-key span::before{border:1px solid CanvasText}
  .content button.link,.agenda-date{text-decoration:underline}
 }
+
+/* Long receipt labels also wrap beside classic (non-overlay) scrollbars. */
+.document-review-dialog .scan-review { min-width:0; overflow-wrap:anywhere; }
+.document-review-dialog :where(.scan-draft,.scan-choice > span,.scan-fields,.scan-fields .field) { min-width:0; }
+.document-review-dialog :where(.scan-fields .input,.scan-add-manual .input,.scan-review .btn) { min-width:0; max-width:100%; }

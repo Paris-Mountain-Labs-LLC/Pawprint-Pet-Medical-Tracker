@@ -135,11 +135,14 @@ app.serve_forever()
     const layout=await page.locator('.scan-review').evaluate(body=>{
       const footer=body.nextElementSibling, heading=body.querySelector('h3');
       const boxes=[heading,...footer.querySelectorAll('button')].map(e=>e.getBoundingClientRect().toJSON());
-      return {height:body.clientHeight,over:body.scrollWidth-body.clientWidth,boxes,font:getComputedStyle(document.documentElement).fontSize};
+      const bounds=body.getBoundingClientRect();
+      const overflowing=Array.from(body.querySelectorAll('*')).filter(el=>el.getBoundingClientRect().right>bounds.left+body.clientWidth+1)
+        .map(el=>[el.tagName,el.className,el.getBoundingClientRect().width]).slice(0,12);
+      return {height:body.clientHeight,over:body.scrollWidth-body.clientWidth,boxes,font:getComputedStyle(document.documentElement).fontSize,overflowing};
     });
     assert.ok(parseFloat(layout.font)>=49,'large-type geometry is measured with the root around 50 CSS px');
     assert.ok(layout.height>=200,'receipt review retains a usable scroll area even at 3.117× typography');
-    assert.ok(layout.over<=1,'no sideways scrolling when reading receipt details at 320 CSS px');
+    assert.ok(layout.over<=1,'no sideways scrolling when reading receipt details at 320 CSS px: '+[layout.over,JSON.stringify(layout.overflowing)]);
     assert.ok(layout.boxes.slice(1).every(box=>box.left>=0&&box.right<=320&&box.top>=0&&box.bottom<=578),'both actions fit and stay on screen');
     await button('Save selected').click();
     await status('2 saved and verified.');

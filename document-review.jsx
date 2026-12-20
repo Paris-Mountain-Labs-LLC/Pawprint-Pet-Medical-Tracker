@@ -118,7 +118,7 @@
       <h4 id={prefix}>{label}</h4>
       {!isSaved&&!uncertain&&<label className="scan-choice">
         <input type="checkbox" checked={selected} onChange={e=>onSelect(index,e.target.checked)} disabled={busy}/>
-        Keep {label.toLowerCase()}{summary!=null?' · '+String(summary)+(draft.kind==='weight'?' '+draft.fields.weightUnit.value:''):''}
+        <span>Keep {label.toLowerCase()}{summary!=null?' · '+String(summary)+(draft.kind==='weight'?' '+draft.fields.weightUnit.value:''):''}</span>
       </label>}
       {isSaved?<p role="status">Saved and verified.{status.recordName&&<> <b>{status.recordName}</b></>}</p>:<fieldset hidden={!selected||uncertain} disabled={!selected||busy||uncertain} className="scan-fields">
         <legend className="visually-hidden">Review {label.toLowerCase()}</legend>
