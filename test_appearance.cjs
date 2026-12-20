@@ -90,7 +90,13 @@ app.serve_forever()
     assert.equal((await colors()).background,dark);
     await select.selectOption('system');
     assert.equal((await colors()).background,light);
-    await page.emulateMedia({forcedColors:'active',colorScheme:'light',reducedMotion:'reduce'});
+    await page.emulateMedia({contrast:'more',colorScheme:'light',reducedMotion:'reduce'});
+    const stronger = await select.evaluate(e=>{
+      const style = getComputedStyle(e);
+      return [style.borderTopColor,style.color];
+    });
+    assert.equal(stronger[0],stronger[1], 'increased contrast uses a clear ink outline');
+    await page.emulateMedia({contrast:'no-preference',forcedColors:'active',colorScheme:'light',reducedMotion:'reduce'});
     await select.focus();
     assert.equal(await select.evaluate(e=>getComputedStyle(e).outlineWidth),'3px');
     if(screenshot)await page.screenshot({path:join(screenshot,'settings-320-forced.png'),fullPage:true});

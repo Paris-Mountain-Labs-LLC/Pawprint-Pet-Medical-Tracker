@@ -633,6 +633,15 @@ button.cal-cell{min-height:44px;aspect-ratio:auto}
   --shadow:0 6px 22px #100d0b40; --shadow-lg:0 14px 40px #100d0b80;
  }
 }
+@media (prefers-contrast:more){
+ body{--control-border:var(--ink);--focus:var(--ink)}
+ .app,.topbar{background:var(--bg)}
+ .card,.input,.search,.iconbtn,.btn.ghost,.appearance-select,.tab[aria-pressed=true],.navitem[aria-current]{
+  border-color:var(--control-border)
+ }
+ .navitem[aria-current],.spet[aria-current]{box-shadow:inset 0 0 0 2px var(--control-border)}
+ :where(.muted,input::placeholder,textarea::placeholder){color:var(--ink2)}
+}
 @media (forced-colors:active){
  :root,.app,.modal{background:Canvas;color:CanvasText;--focus:Highlight}
  .card,.input,.search,.iconbtn,.btn,.appearance-select,.pill,.tab,.cal-cell,[role=alert]{border:1px solid ButtonText}
