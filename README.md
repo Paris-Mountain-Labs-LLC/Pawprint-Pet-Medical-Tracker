@@ -9,7 +9,7 @@
 
 Pawprint keeps a complete medical record for each pet in your household. Save visit notes and lab reports, track medication doses and vaccination dates, and prepare a PDF for a new vet or groomer. The app runs on your computer and stores your household’s records in a Docker volume.
 
-[Installation](#installation) · [Using Pawprint](#using-pawprint) · [Vet reports](#vet-record-pdf) · [Connect an AI assistant](MCP.md) · [Backups](#backup-and-restore) · [Optional demo](#optional-demo)
+[Installation](#installation) · [Using Pawprint](#using-pawprint) · [Scan vet documents](#scan-vet-documents-preview) · [Vet reports](#vet-record-pdf) · [Connect an AI assistant](MCP.md) · [Backups](#backup-and-restore) · [Optional demo](#optional-demo)
 
 ## Installation
 
@@ -79,6 +79,18 @@ Everyone with this sign-in can view, edit, export and delete all household recor
 1. Set the household name on the welcome screen and choose **Add a pet**. Enter the pet’s name, species and weight unit.
 2. Open **Vet contacts** to save the clinic’s details. Open the pet and select **Edit** to add the microchip number, license and other profile details.
 3. Use **Add a pet** again for each animal. Select a pet to see its chart. The **Dashboard** and **Schedule** cover the whole household.
+
+### Scan vet documents (preview)
+
+Start building a pet’s history from the paperwork you already have. In the development preview, upload a printed visit summary, PDF, or clear photo right after adding a pet. You can also open **Documents → Upload document** at any time. This workflow is not in the public v0.2.1 release.
+
+1. **Upload the original.** The file stays in the pet’s **Documents**, whether you keep any suggested details or skip review.
+2. **Review the suggestions.** Pawprint looks for details such as a clinic, measured weight, booked appointment, follow-up reminder, or prescription. It shows the source text beside each suggestion. Check the pet and verify dates, units, doses, and instructions.
+3. **Choose what to keep.** Nothing is selected by default. Edit the details you want and choose **Save selected**. You can reopen the review later. If a suggestion is missing, add it manually.
+
+On a device, the document reader runs on that device; in Docker, it runs in your own Pawprint installation. It does not send documents to a cloud OCR or AI provider. Start with clean, printed documents. An unreadable field stays blank, and an old prescription or medication already given shouldn’t become an active medication. Follow-up suggestions do not book appointments. Add the completed visit under **Medical records** when you need a separate timeline entry, and link the original there.
+
+See [how document review works](DOCUMENT_REVIEW.md).
 
 ### Record a visit, a lab result or an allergy
 
