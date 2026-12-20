@@ -237,7 +237,7 @@
     return (window.API_BASE || window.location.origin) + path;
   }
 
-  function AppModal({ type, pet, item, initialDate, preferredPet, onClose, onSaved }) {
+  function AppModal({ type, pet, item, initialDate, preferredPet, onClose, onSaved, onReview }) {
     const baseCfg = CONFIG[type] || CONFIG.record;
     const cfg = item
       ? { ...baseCfg, title: type === 'upload' ? 'Edit document' : baseCfg.title.replace(/^(Add|Log|Book) /, 'Edit '), cta: 'Save changes' }
@@ -276,6 +276,10 @@
         const result = await res.json();
         if (!res.ok || !result.ok) throw new Error(result.error || 'Save failed');
         if (onSaved) onSaved(result.data);
+        if (onReview && result.documentId && payload.file?.size) {
+          const doc=result.data.documents?.[payload.petId]?.find(d=>d.id===result.documentId);
+          if(doc){onReview(doc,payload.petId,payload.file);return;}
+        }
         const name=result.data.pets.find(p=>p.id===payload.petId)?.name;
         setSaved(name?'Saved for '+name:'Changes saved');
         timer.current=setTimeout(onClose, 1500);

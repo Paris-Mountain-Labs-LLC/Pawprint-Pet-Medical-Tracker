@@ -2,6 +2,7 @@ import secrets
 import math
 from contextlib import nullcontext
 import care
+import document_ocr
 import ai
 import sync
 import re
@@ -22,7 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 
-VERSION = "v0.2.1"
+VERSION = "v0.2.2"
 RELEASES_URL = "https://api.github.com/repos/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases?per_page=100"
 
 
@@ -505,10 +506,13 @@ def write_record(conn, payload, record_id=None, form=None, created=None):
     for doc in docs:
         if not conn.execute("SELECT 1 FROM documents WHERE id=? AND pet_id=? AND file_path IS NOT NULL", (doc,pet_id)).fetchone():
             raise ValueError("Choose documents belonging to this pet.")
+    upload_id = None
     if form and "file" in form.files and form.files["file"].filename:
-        docs.add(save_document_upload(form, conn, created))
+        upload_id = save_document_upload(form, conn, created)
+        docs.add(upload_id)
     conn.execute("DELETE FROM record_documents WHERE record_id=?", (record_id,))
     conn.executemany("INSERT INTO record_documents VALUES (?,?)", [(record_id,doc) for doc in docs])
+    return upload_id
 
 
 def save_record_form(form, record_id=None):
@@ -517,7 +521,7 @@ def save_record_form(form, record_id=None):
     created = []
     try:
         with connect() as conn:
-            write_record(conn, payload, record_id, form, created)
+            return write_record(conn, payload, record_id, form, created)
     except Exception:
         for path in created:
             path.unlink(missing_ok=True)
@@ -1088,6 +1092,29 @@ class Handler(SimpleHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         if parsed.path == "/api/ai":
             return self.handle_ai(False)
+        if parsed.path == "/api/documents/recognize":
+            if not 0 < length <= 1024 or self.headers.get_content_type() != "application/json":
+                return self.send_json(400, {"error": "Expected a document reference."})
+            try:
+                request = json.loads(self.rfile.read(length))
+                if (not isinstance(request, dict) or set(request) != {"documentId", "petId"}
+                    or type(request["documentId"]) is not int or not isinstance(request["petId"], str)
+                    or not 0 < request["documentId"] < 2**63):
+                    raise ValueError
+                with connect() as db:
+                    row = db.execute("SELECT file_path FROM documents WHERE id=? AND pet_id=?",
+                                     (request["documentId"], request["petId"])).fetchone()
+                source = (DATA_DIR / row["file_path"]).resolve() if row and row["file_path"] else None
+                if source is None or source.parent != UPLOAD_DIR.resolve() or not source.is_file():
+                    return self.send_json(404, {"error": "Document not found for this pet."})
+                if source.stat().st_size > MAX_UPLOAD_BYTES:
+                    return self.send_json(200, {"ok": True, "data": {"status": "unsupported", "pages": []}})
+                return self.send_json(200, {"ok": True, "data": document_ocr.recognize(source)})
+            except (ValueError, TypeError, UnicodeError):
+                return self.send_json(400, {"error": "Invalid document reference."})
+            except (sqlite3.Error, OSError):
+                return self.send_json(503, {"status": "unavailable", "pages": []})
+
         if parsed.path == "/api/check-update":
             if DEMO or length or self.headers.get_content_type() != "application/json":
                 self.send_json(400, {"error": True})
@@ -1124,12 +1151,13 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(200 if ok else 400, {"ok":ok,"message":message})
             return
         try:
+            upload_id = None
             content_type = self.headers.get("Content-Type", "")
             if parsed.path == "/api/records" and content_type.startswith("multipart/form-data"):
-                save_record_form(parse_multipart(self.headers, self.rfile.read(length)))
+                upload_id = save_record_form(parse_multipart(self.headers, self.rfile.read(length)))
             elif parsed.path == "/api/documents" and content_type.startswith("multipart/form-data"):
                 form = parse_multipart(self.headers, self.rfile.read(length))
-                save_document_upload(form)
+                upload_id = save_document_upload(form)
             elif parsed.path == "/api/pets" and content_type.startswith("multipart/form-data"):
                 form = parse_multipart(self.headers, self.rfile.read(length))
                 save_pet_form(form)
@@ -1138,7 +1166,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if not post_data(parsed.path, payload):
                     self.send_error(HTTPStatus.NOT_FOUND)
                     return
-            self.send_json(HTTPStatus.OK, {"ok": True, "data": get_data()})
+            self.send_json(HTTPStatus.OK, {"ok": True, "data": get_data(), **({"documentId": upload_id} if upload_id else {})})
         except Exception as exc:
             self.send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
 
@@ -1173,10 +1201,11 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(503, {"error": "Could not save setup progress."})
             return self.send_json(200, {"ok": True, "data": {"pet":pet, "step":step, "status":status}})
         try:
+            upload_id = None
             content_type = self.headers.get("Content-Type", "")
             parts = parsed.path.strip("/").split("/")
             if len(parts) == 3 and parts[:2] == ["api", "records"] and content_type.startswith("multipart/form-data"):
-                save_record_form(parse_multipart(self.headers, self.rfile.read(length)), int(parts[2]))
+                upload_id = save_record_form(parse_multipart(self.headers, self.rfile.read(length)), int(parts[2]))
             elif len(parts) == 3 and parts[:2] == ["api", "pets"] and content_type.startswith("multipart/form-data"):
                 form = parse_multipart(self.headers, self.rfile.read(length))
                 save_pet_form(form, parts[2])
@@ -1185,7 +1214,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if not put_data(parsed.path, payload):
                     self.send_error(HTTPStatus.NOT_FOUND)
                     return
-            self.send_json(HTTPStatus.OK, {"ok": True, "data": get_data()})
+            self.send_json(HTTPStatus.OK, {"ok": True, "data": get_data(), **({"documentId": upload_id} if upload_id else {})})
         except Exception as exc:
             self.send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
 

@@ -1,5 +1,5 @@
 const fs = require("node:fs");
-const files = ["icons","helpers","charts","care","dashboard","pet1","pet2","globalscreens","modals","vet-export","ai-settings","setup-wizard","App"];
+const files = ["icons","helpers","charts","care","dashboard","pet1","pet2","globalscreens","document-review","modals","vet-export","ai-settings","setup-wizard","App"];
 const source = [
   'const React=require("react"), {createRoot}=require("react-dom/client");',
   'const provider=require("./data-access/http.cjs").createHTTP(); window.PawprintData=require("./data-access/index.cjs").createStore(provider); window.PawprintSetupPrefs=provider.setup;',
