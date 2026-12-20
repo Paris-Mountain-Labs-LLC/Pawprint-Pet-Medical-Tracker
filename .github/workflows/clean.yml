@@ -41,6 +41,7 @@ jobs:
           node test_setup_wizard.cjs
           node test_appearance.cjs
           node test_document_review.cjs --browser
+          node test_receipt_review.cjs --browser
       - name: Save demo-only documentation screenshot
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

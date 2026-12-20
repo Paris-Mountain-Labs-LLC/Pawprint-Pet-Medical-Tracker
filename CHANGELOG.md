@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.4 · December 20, 2026
+
+- Resume unfinished receipt selections and edits in the same browser, or discard them without changing the original or chart. Verify sensitive confirmations again before saving.
+- View the original and read locally extracted text during review. Retry reading or enter details manually, then choose what to save.
+- Keep the review’s actions visible on smaller screens and retain focus after closing. Add light, dark and system appearance, with stronger field outlines and improved support for larger text.
+
 ## v0.2.3 · December 20, 2026
 
 - Scan itemized vet receipts and review the visit date, clinic, medications and billed tests before saving.
