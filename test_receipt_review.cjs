@@ -32,7 +32,8 @@ async function verify() {
   const {chromium}=require('playwright');
   const data=mkdtempSync(join(tmpdir(),'paw-receipt-test-'));
   const auth='Basic '+Buffer.from('owner:synthetic-receipt-test').toString('base64');
-  const child=spawn('python3',['-Bu','-c',`
+  const external=process.env.PAWPRINT_TEST_ORIGIN;
+  const child=external?null:spawn('python3',['-Bu','-c',`
 import server
 server.init_db()
 server.post_data('/api/pets',dict(name='Pip',species='Dog',weightUnit='lb'))
@@ -45,8 +46,7 @@ app.serve_forever()
 `],{env:{...process.env,DEMO:'0',DATA_DIR:data,PET_TRACKER_USER:'owner',PET_TRACKER_PASSWORD:'synthetic-receipt-test'},stdio:['ignore','pipe','inherit']});
   let browser;
   try {
-    const [port]=await Promise.race([once(createInterface({input:child.stdout}),'line'),once(child,'exit')]);
-    const origin='http://127.0.0.1:'+port;
+    const origin=external||'http://127.0.0.1:'+(await Promise.race([once(createInterface({input:child.stdout}),'line'),once(child,'exit')]))[0];
     browser=await chromium.launch({channel:'chrome',headless:true});
     const context=await browser.newContext({viewport:{width:1080,height:950}});
     const page=await context.newPage();
@@ -228,7 +228,7 @@ app.serve_forever()
     console.log('Receipt browser: source access, restart-safe edits, discard/Escape focus, mobile footer, blank-PDF retry/manual recovery, verified receipt/history, and duplicate guards passed');
   } finally {
     await browser?.close();
-    if(child.exitCode===null&&child.signalCode===null){const stopped=once(child,'exit');child.kill();await stopped;}
+    if(child&&child.exitCode===null&&child.signalCode===null){const stopped=once(child,'exit');child.kill();await stopped;}
     rmSync(data,{recursive:true,force:true});
   }
 }

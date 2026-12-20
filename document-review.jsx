@@ -392,10 +392,18 @@
       setAttempt(n=>n+1);
     }
     const originalURL=window.PawprintData.documentURL(doc.id,{petId:pet.id});
-    const nativeViewer=window.PawprintEdition?.openInTab===false;
+    const nativePreview=window.PawprintPreviewOriginal;
+    const nativeViewer=!!nativePreview||window.PawprintEdition?.openInTab===false;
+    const [previewOpening,setPreviewOpening]=useState(false);
     async function openOriginal(){
-      setPreview({loading:true});
       try {
+        if(nativePreview) {
+          setPreviewOpening(true);
+          await nativePreview({id:doc.id,petId:pet.id});
+          if(!controller.signal.aborted)requestAnimationFrame(()=>originalToggle.current?.focus());
+          return;
+        }
+        setPreview({loading:true});
         const mime=doc.mimeType||(doc.kind==='PDF'?'application/pdf':'');
         if(!['application/pdf','image/png','image/jpeg','image/gif','image/webp'].includes(mime))
           throw Error('This file type cannot be previewed here.');
@@ -406,6 +414,8 @@
       }catch(e){
         if(controller.signal.aborted)return;
         setPreview({error:e.message||'The original could not be opened. Check Documents.'});
+      } finally {
+        if(!controller.signal.aborted)setPreviewOpening(false);
       }
       requestAnimationFrame(()=>originalHeading.current?.focus());
     }
@@ -432,7 +442,7 @@
           <p><b>{doc.name}</b> · {pet.name}{reviewedAt&&<> · <span className="pill sage">Reviewed</span></>}</p>
           <div className="scan-source-actions">
             {nativeViewer?<button type="button" ref={originalToggle} className="btn ghost" aria-label={'View original: '+doc.name}
-              aria-expanded={!!preview} aria-controls={id+'-original'} disabled={preview?.loading} onClick={preview?hideOriginal:openOriginal}>View original</button>:
+              aria-expanded={!!preview} aria-controls={id+'-original'} disabled={preview?.loading||previewOpening} onClick={preview?hideOriginal:openOriginal}>View original</button>:
               <a className="btn ghost" href={originalURL} target="_blank" rel="noopener" aria-label={'View original: '+doc.name+' (opens separately)'}>View original</a>}
             {!!pages.length&&<button type="button" ref={sourceToggle} className="btn ghost" aria-expanded={sourceOpen} aria-controls={id+'-source-text'}
               onClick={()=>{setSourceOpen(open=>!open);if(!sourceOpen)requestAnimationFrame(()=>sourceText.current?.focus());}}>
@@ -491,12 +501,13 @@
             <button type="button" className="btn ghost" ref={discardCancel} onClick={closeReview}>Keep editing</button>
             <button type="button" className="btn ghost" onClick={discard}>Discard draft</button>
           </div>:<>
-            <p role="status">{result&&canManual&&suggestions.length?selectedIndexes.length+' selected':''}</p>
+            <p role="status">{result&&canManual&&selectedIndexes.length?selectedIndexes.length+' selected':''}</p>
             <div>
               {(hasChanges||blocked)&&<button type="button" ref={discardButton} className="btn ghost" disabled={busy}
                 onClick={()=>{setDiscarding(true);requestAnimationFrame(()=>discardCancel.current?.focus());}}>Discard changes</button>}
               <button type="button" className="btn ghost" disabled={busy} onClick={close}>Done</button>
-              {result&&canManual&&suggestions.length>0&&!blocked&&<button className="btn primary" form={id+'-form'} type="submit" disabled={busy||!selectedIndexes.length}>{busy?'Saving…':'Save selected'}</button>}
+              {result&&canManual&&suggestions.some((_,index)=>statuses[index]?.state!=='saved')&&!blocked&&
+                (!summary||selectedIndexes.length>0)&&<button className="btn primary" form={id+'-form'} type="submit" disabled={busy||!selectedIndexes.length}>{busy?'Saving…':'Save selected'}</button>}
             </div>
           </>}
         </footer>
