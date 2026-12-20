@@ -4,6 +4,17 @@ When you add a document using Documents, attach a new file while saving a visit 
 
 Start with clean, printed English visit summaries, PDFs, JPEGs, and PNGs. Each filled field shows its original line and page. The editor handles vet contact, measured weight, booked appointment, follow-up reminder, and medication suggestions. All suggestions start unchecked. Check only the ones you want to keep, verify or edit their details, and choose **Save selected**. The original stays in Documents regardless of selection. If a save can’t be verified, Pawprint stops and reports which entries were verified; it does not retry or submit the rest. A clinic suggestion adds a contact without replacing the primary vet. A follow-up does not book a visit. A medication suggestion neither prescribes doses nor schedules them. If the printed date, dosage or unit is missing or unclear, verify it against the original instead of guessing. Handwriting, arbitrary forms and degraded scans often need manual entry.
 
+## Vet receipts in the Android preview
+
+Open **Documents** or add the receipt during setup. The preview can read a text PDF or use on-device text recognition for a scanned page or clear photo. Check the pet, date and clinic. Pawprint shows the clinic’s contact details when it can identify them. It can draft a completed visit from the printed service date. If it only finds an invoice date, confirm or correct it before saving. A receipt does not book an appointment.
+
+1. **Review the visit.** Add the reason if you know it. Select only the receipt lines you want to retain. Tests and treatments kept in the visit notes tell you what was listed, not the result of a lab test or proof that a vaccine was given.
+2. **Choose how to save a medication.** Keep the line in the visit notes, save it as a dated one-time item in prescription history, or add an ongoing medication. For ongoing medication, confirm the prescribed dose and frequency yourself. Pawprint doesn’t infer dosing instructions from a charge on a receipt.
+3. **Choose reminders if needed.** You can add a dated next-dose reminder and a dated refill reminder to Pawprint. **Add to device calendar** can open a draft in a compatible Android calendar app for you to save. This doesn’t set up repeating doses or alerts in Pawprint, and it doesn’t sync the calendar.
+4. **Save selected.** All suggestions start unchecked. After you confirm, the preview shows what was saved and marks the document as reviewed in **Documents**. The original stays there even if you decide to save nothing else.
+
+These receipt-to-visit and line-item choices are in the Android preview. In the Docker release, document review can suggest contacts, weight, explicitly booked appointments, follow-ups and prescriptions. Record completed visits and structured lab results separately and link the original.
+
 ## Local-only architecture
 
 Docker includes Poppler (PDF embedded text and rendering) and Tesseract (printed-text OCR). After the ordinary upload succeeds, the authenticated UI sends only the saved document ID and its pet ID to the same installation. The server checks ownership, reads at most the first six PDF pages, limits page rendering and processing time, and returns recognized lines to the browser. It doesn't store OCR text or send documents to an OCR or AI provider. Closing the review drops its transient suggestions. This doesn't change other optional integrations or your installation's backups.

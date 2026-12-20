@@ -82,7 +82,7 @@ Everyone with this sign-in can view, edit, export and delete all household recor
 
 ### Scan vet documents
 
-Start building a pet’s history from the paperwork you already have. Upload a printed visit summary, PDF, or clear photo right after adding a pet. You can also open **Documents → Upload document** at any time.
+Build a pet’s history with less typing. Upload a vet receipt, printed visit summary, PDF, or clear photo right after adding a pet. You can also open **Documents → Upload document** at any time.
 
 1. **Upload the original.** The file stays in the pet’s **Documents**, whether you keep any suggested details or skip review.
 2. **Review the suggestions.** Pawprint looks for details such as a clinic, measured weight, booked appointment, follow-up reminder, or prescription. It shows the source text beside each suggestion. Check the pet and verify dates, units, doses, and instructions.
@@ -90,7 +90,9 @@ Start building a pet’s history from the paperwork you already have. Upload a p
 
 On a device, the document reader runs on that device; in Docker, it runs in your own Pawprint installation. It does not send documents to a cloud OCR or AI provider. Start with clean, printed documents. An unreadable field stays blank, and an old prescription or medication already given shouldn’t become an active medication. Follow-up suggestions do not book appointments. Add the completed visit under **Medical records** when you need a separate timeline entry, and link the original there.
 
-See [how document review works](DOCUMENT_REVIEW.md).
+In the separate Android preview, a readable receipt can also draft a completed visit. Pick which tests or treatments to keep as visit notes, or add selected medications to prescription history or ongoing care. The preview can save an optional dated next-dose or refill reminder. It does not turn the printed dosing frequency into recurring alerts.
+
+See [how document review works and what each version supports](DOCUMENT_REVIEW.md).
 
 ### Record a visit, a lab result or an allergy
 
