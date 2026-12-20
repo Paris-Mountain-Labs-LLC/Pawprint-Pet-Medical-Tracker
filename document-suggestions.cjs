@@ -47,10 +47,13 @@ function extract(pages, { today = new Date().toLocaleDateString('sv-SE') } = {})
     version:1,status:'ready',suggestions:[],warnings:['More than one patient is named. Upload a document for one pet to review suggestions.']
   };
   const date=(text)=>{
-    let hit=text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
-    if(!hit) {
-      const us=text.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
-      if(us)hit=[us[0],us[3],us[1].padStart(2,'0'),us[2].padStart(2,'0')];
+    const iso=[...text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)];
+    const slash=[...text.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g)];
+    if(iso.length+slash.length>1)return '';
+    let hit=iso[0];
+    if(slash.length) {
+      const us=slash[0];
+      hit=[us[0],us[3],us[1].padStart(2,'0'),us[2].padStart(2,'0')];
     }
     if(!hit) {
       const months='January February March April May June July August September October November December'.toLowerCase().split(' ');

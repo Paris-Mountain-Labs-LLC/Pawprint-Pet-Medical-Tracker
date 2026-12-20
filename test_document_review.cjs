@@ -33,6 +33,7 @@ assert.equal(extract(pages('Medication: Discontinued FictionalMed')).suggestions
 assert.equal(extract(pages('Medication: FictionalMed 25 mg')).suggestions[0].fields.dose,undefined);
 assert.equal(extract(pages('Next appointment scheduled: 2027-02-30')).suggestions.length,0);
 assert.equal(extract(pages('Next appointment scheduled: 2027-02-12 cancelled')).suggestions.length,0);
+assert.equal(extract(pages('Next appointment scheduled: 2027-02-12 or 02/13/2027')).suggestions.length,0);
 const header='Example Veterinary Hospital\nFern’s Exam Summary for 06/26/2024\nWeight: 58 lbs (26.31 kg)';
 const realistic=extract(pages(header));
 assert.equal(realistic.patient.value,'Fern');
