@@ -43,3 +43,18 @@ Do not apply suggestions on upload, or let scanner text trigger actions. Keep th
 - With Playwright and Chrome installed: `node test_document_review.cjs --browser`: disposable authenticated local server, preview/skip/select/confirm/duplicate and an interrupted save through the UI.
 
 - `node test_receipt_review.cjs --browser`: fictional receipt to source-linked visits/tests/history, verified ongoing medication dates without alerts, persisted reviewed status, and repeated selection without duplicate writes. Set `PAWPRINT_RECEIPT_PDF` to a fictional receipt fixture if desired.
+
+### Resume or discard a review
+
+Closing or leaving a review keeps the selections and values you changed on this
+browser or device for up to seven days. It does not keep extracted page text,
+unchanged OCR suggestions, or confirmation checkboxes in the local draft.
+Drafts do not move between devices. Pawprint clears the draft after a completed
+save or explicit **Discard changes**, and does not reuse it when the original is
+replaced or belongs to another pet. Use this device's usual privacy protections
+if other people can open the app.
+
+Use **View original** to check the file, or **Read extracted text** for locally
+read text where available. Extracted text can be incomplete or wrong. If
+reading fails, try **Retry reading document** or **Enter a detail manually**.
+Manual entries also stay in review until you choose **Save selected**.

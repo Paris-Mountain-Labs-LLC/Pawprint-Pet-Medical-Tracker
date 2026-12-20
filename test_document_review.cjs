@@ -165,10 +165,10 @@ app.serve_forever()
     const docid=saved.documents.fern[0].id;
     const denied=await page.request.post(origin+'/api/documents/recognize',{headers,data:{documentId:docid,petId:'maple'}});
     assert.equal(denied.status(),404);
-    await button('Review details').click();
+    await page.getByRole('button',{name:/^Review details:/}).click();
     await choose(/^Keep weight/).check();
     await confirm.click();
-    await page.getByRole('status').filter({hasText:/^Saved and verified\.$/}).waitFor();
+    await page.getByRole('status').filter({hasText:/1 saved and verified\./}).waitFor();
     saved=await snapshot();
     assert.equal(saved.weight.fern.length,1);
     assert.equal(saved.weight.fern[0].v,49.38);
@@ -178,14 +178,14 @@ app.serve_forever()
     assert.deepEqual(saved.visits,start.visits);
     assert.deepEqual(saved.reminders,start.reminders);
     await button('Done').click();
-    await button('Review details').click();
+    await page.getByRole('button',{name:/^Review details:/}).click();
     await choose(/^Keep weight/).check();
     await confirm.click();
     await page.getByRole('alert').filter({hasText:'A similar entry already exists'}).waitFor();
     assert.equal(writes.filter(p=>p==='/api/weights').length,1);
     assert.equal((await snapshot()).weight.fern.length,1);
     await button('Done').click();
-    await button('Review details').click();
+    await page.getByRole('button',{name:/^Review details:/}).click();
     await choose(/^Keep vet contact/).check();
     await choose(/^Keep weight/).check();
     await choose(/^Keep medication/).check();
@@ -194,7 +194,7 @@ app.serve_forever()
     unverifiedWeight=true;
     await confirm.click();
     await page.getByRole('status').filter({hasText:'Verified 1 saved. Stopped at an unverified save'}).waitFor();
-    assert.equal(await confirm.isDisabled(),true);
+    assert.equal(await confirm.count(),0);
     saved=await snapshot();
     assert.equal(saved.documents.fern.length,1);
     assert.equal(saved.vets.length,start.vets.length+1);
@@ -203,8 +203,17 @@ app.serve_forever()
     assert.deepEqual(saved.meds,start.meds);
     assert.equal(writes.filter(p=>p==='/api/medications').length,0);
     await button('Done').click();
+    await page.reload();
+    await button('Open menu').click();
+    await button('Documents').first().click();
+    await page.getByRole('button',{name:'Review details: Fictional visit'}).click();
+    await page.getByRole('alert').filter({hasText:'A previous save could not be verified'}).waitFor();
+    assert.equal(await confirm.count(),0);
+    assert.equal(writes.filter(p=>p==='/api/weights').length,2);
+    assert.equal(writes.filter(p=>p==='/api/medications').length,0);
+    await button('Done').click();
     assert.deepEqual(errors,[]);
-    console.log('Browser: unchecked defaults, original retained, selected-only save, duplicates and interrupted batch passed');
+    console.log('Browser: unchecked defaults, original retained, selected-only save, duplicates and persisted no-replay lock passed');
   } finally {
     await browser?.close(); if(child.exitCode===null && child.signalCode===null){const stopped=once(child,'exit');child.kill();await stopped.catch(()=>{});} rmSync(data,{recursive:true,force:true});
   }

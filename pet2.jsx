@@ -24,10 +24,10 @@
                 <div className="vrow" key={i}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
                     <span className="itile amber" style={{ width: 34, height: 34 }}><I name="syringe" size={16} /></span>
-                    <span><b style={{ fontWeight: 700, fontSize: 14 }}>{v.name}</b><br /><small style={{ color: 'var(--muted)', fontSize: 12 }}>{v.type} · {v.by}</small></span>
+                    <span><b style={{ fontWeight: 700, fontSize: '0.875rem' }}>{v.name}</b><br /><small style={{ color: 'var(--muted)', fontSize: '0.75rem' }}>{v.type} · {v.by}</small></span>
                   </span>
-                  <span className="muted tnum" style={{ fontSize: 13, fontWeight: 600 }}>{U.fmtDate(v.given)}</span>
-                  <span className="tnum" style={{ fontSize: 13, fontWeight: 700 }}>{U.fmtDate(v.due)}</span>
+                  <span className="muted tnum" style={{ fontSize: '0.8125rem', fontWeight: 600 }}>{U.fmtDate(v.given)}</span>
+                  <span className="tnum" style={{ fontSize: '0.8125rem', fontWeight: 700 }}>{U.fmtDate(v.due)}</span>
                   <span style={{ display: 'flex', gap: 7, alignItems: 'center', flexWrap: 'wrap' }}>
                     <span className={'pill ' + tone}>{label}</span>
                     <button className="iconbtn" type="button" title="Edit vaccine" onClick={() => openModal('vaccine', { ...v, petId: pet.id })} style={{ width: 30, height: 30 }}><I name="edit" size={13} /></button>
@@ -46,10 +46,10 @@
               <div key={m.id} style={{ border: '1px solid var(--line)', borderRadius: 16, padding: 15, background: 'var(--bg)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 11 }}>
                   <span className="itile" style={{ width: 38, height: 38, background: m.color + '22', color: m.color }}><I name="pill" size={18} /></span>
-                  <b style={{ fontFamily: 'var(--disp)', fontSize: 16, fontWeight: 700 }}>{m.name}</b>
+                  <b style={{ fontFamily: 'var(--disp)', fontSize: '1rem', fontWeight: 700 }}>{m.name}</b>
                 </div>
-                <div style={{ fontSize: 13, color: 'var(--ink2)', fontWeight: 600, marginBottom: 10 }}>{m.purpose}</div>
-                <div style={{ fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <div style={{ fontSize: '0.8125rem', color: 'var(--ink2)', fontWeight: 600, marginBottom: 10 }}>{m.purpose}</div>
+                <div style={{ fontSize: '0.78125rem', display: 'flex', flexDirection: 'column', gap: 5 }}>
                   <span className="muted">Dose · <b style={{ color: 'var(--ink)' }}>{m.dose}</b></span>
                   <span className="muted">Frequency · <b style={{ color: 'var(--ink)' }}>{m.freq}</b></span>
                   <span className="muted">Expected cost · <b style={{ color: 'var(--ink)' }}>{m.cost || 'Not recorded'}</b></span>
@@ -64,7 +64,7 @@
               </div>
             ))}
             {D.retired[pet.id]?.map(m=><div key={m.id} className="care-row">Retired · {m.name} · {m.dose} {m.freq} <button className="btn ghost sm" onClick={()=>act({action:'resume',id:m.id})}>Resume</button></div>)}
-            {meds.length === 0 && <p className="muted" style={{ fontSize: 14 }}>No active medications.</p>}
+            {meds.length === 0 && <p className="muted" style={{ fontSize: '0.875rem' }}>No active medications.</p>}
           </div>
         </div>
       </div>
@@ -79,7 +79,7 @@
       return (
         <div className="card pad">
           <window.CardHead title="Weight log" action="Add reading" onAction={() => openModal('weight')} />
-          <p className="muted" style={{ fontSize: 14 }}>No weight readings yet.</p>
+          <p className="muted" style={{ fontSize: '0.875rem' }}>No weight readings yet.</p>
         </div>
       );
     }
@@ -94,14 +94,14 @@
         <div className="card pad">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
             <div style={{ flex: 'none' }}>
-              <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', whiteSpace: 'nowrap' }}>Current weight</div>
-              <div style={{ fontFamily: 'var(--disp)', fontSize: 36, fontWeight: 700, lineHeight: 1.15, marginTop: 2 }}>{last}<span style={{ fontSize: 17, color: 'var(--muted)' }}> {pet.weightUnit}</span></div>
+              <div style={{ fontSize: '0.78125rem', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', whiteSpace: 'nowrap' }}>Current weight</div>
+              <div style={{ fontFamily: 'var(--disp)', fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.15, marginTop: 2 }}>{last}<span style={{ fontSize: '1.0625rem', color: 'var(--muted)' }}> {pet.weightUnit}</span></div>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               <span className={'pill ' + (delta >= 0 ? 'sage' : 'coral')}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(1)} {pet.weightUnit} / {spanMonths}mo</span>
             </div>
           </div>
-          {range && <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, color: 'var(--muted)', fontWeight: 600, marginBottom: 14 }}>
+          {range && <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.78125rem', color: 'var(--muted)', fontWeight: 600, marginBottom: 14 }}>
             <span style={{ width: 18, height: 0, borderTop: '2px dashed #5E9C7C', display: 'inline-block', opacity: .6 }}></span>
             Healthy range {pet.weightRange[0]}–{pet.weightRange[1]} {pet.weightUnit}
           </div>}
@@ -112,16 +112,16 @@
         <div className="grid">
           <div className="card pad" style={{ display: 'flex', gap: 10 }}>
             <div style={{ flex: 1, background: 'var(--bg)', borderRadius: 14, padding: '12px 14px' }}>
-              <div style={{ fontFamily: 'var(--disp)', fontSize: 22, fontWeight: 700 }}>{min}</div>
-              <div style={{ fontSize: 11.5, color: 'var(--muted)', fontWeight: 700 }}>LOWEST</div>
+              <div style={{ fontFamily: 'var(--disp)', fontSize: '1.375rem', fontWeight: 700 }}>{min}</div>
+              <div style={{ fontSize: '0.71875rem', color: 'var(--muted)', fontWeight: 700 }}>LOWEST</div>
             </div>
             <div style={{ flex: 1, background: 'var(--bg)', borderRadius: 14, padding: '12px 14px' }}>
-              <div style={{ fontFamily: 'var(--disp)', fontSize: 22, fontWeight: 700 }}>{max}</div>
-              <div style={{ fontSize: 11.5, color: 'var(--muted)', fontWeight: 700 }}>HIGHEST</div>
+              <div style={{ fontFamily: 'var(--disp)', fontSize: '1.375rem', fontWeight: 700 }}>{max}</div>
+              <div style={{ fontSize: '0.71875rem', color: 'var(--muted)', fontWeight: 700 }}>HIGHEST</div>
             </div>
             <div style={{ flex: 1, background: 'var(--bg)', borderRadius: 14, padding: '12px 14px' }}>
-              <div style={{ fontFamily: 'var(--disp)', fontSize: 22, fontWeight: 700 }}>{(w.reduce((a, d) => a + d.v, 0) / w.length).toFixed(1)}</div>
-              <div style={{ fontSize: 11.5, color: 'var(--muted)', fontWeight: 700 }}>AVERAGE</div>
+              <div style={{ fontFamily: 'var(--disp)', fontSize: '1.375rem', fontWeight: 700 }}>{(w.reduce((a, d) => a + d.v, 0) / w.length).toFixed(1)}</div>
+              <div style={{ fontSize: '0.71875rem', color: 'var(--muted)', fontWeight: 700 }}>AVERAGE</div>
             </div>
           </div>
           <div className="card pad">
@@ -134,7 +134,7 @@
                     <span>{U.fmtDate(d.date)}{d.note ? ` · ${d.note}` : ''}</span>
                   </div>
                   {i < log.length - 1 && (
-                    <span className={'pill ' + (d.v >= log[i + 1].v ? 'sage' : 'coral')} style={{ fontSize: 11 }}>
+                    <span className={'pill ' + (d.v >= log[i + 1].v ? 'sage' : 'coral')} style={{ fontSize: '0.6875rem' }}>
                       {d.v >= log[i + 1].v ? '+' : ''}{(d.v - log[i + 1].v).toFixed(2)}
                     </span>
                   )}
@@ -165,21 +165,21 @@
             {rows.map(([ic, k, v], i) => (
               <div className="lrow" key={i}>
                 <div className="itile gray" style={{ width: 38, height: 38 }}><I name={ic} size={18} /></div>
-                <div className="meta"><span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.04em' }}>{k}</span><b style={{ fontWeight: 700 }}>{v}</b></div>
+                <div className="meta"><span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.04em' }}>{k}</span><b style={{ fontWeight: 700 }}>{v}</b></div>
               </div>
             ))}
           </div>
         </div>
-        <div className="card pad" style={{ background: 'linear-gradient(135deg,#fff,#FBF3EC)' }}>
+        <div className="card pad" style={{ background: 'linear-gradient(135deg,var(--card),var(--food-hero))' }}>
           <window.CardHead title="Feeding notes" />
           <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
             <div className="itile coral" style={{ width: 42, height: 42 }}><I name="bowl" size={20} /></div>
-            <p style={{ fontSize: 14, color: 'var(--ink2)', fontWeight: 500, lineHeight: 1.6 }}>{f.notes}</p>
+            <p style={{ fontSize: '0.875rem', color: 'var(--ink2)', fontWeight: 500, lineHeight: 1.6 }}>{f.notes}</p>
           </div>
-          <div style={{ marginTop: 16, padding: 14, background: '#fff', borderRadius: 14, border: '1px solid var(--line)' }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)', marginBottom: 4 }}>NEXT FOOD ORDER</div>
+          <div style={{ marginTop: 16, padding: 14, background: 'var(--card)', borderRadius: 14, border: '1px solid var(--line)' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--muted)', marginBottom: 4 }}>NEXT FOOD ORDER</div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <b style={{ fontFamily: 'var(--disp)', fontSize: 16 }}>~ 2 weeks left</b>
+              <b style={{ fontFamily: 'var(--disp)', fontSize: '1rem' }}>~ 2 weeks left</b>
               <button className="btn ghost sm" onClick={() => openModal('food')}>Reorder</button>
             </div>
           </div>
@@ -195,7 +195,7 @@
     return (
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <p className="muted" style={{ fontSize: 13.5, fontWeight: 600 }}>{docs.length} files · lab results, imaging & certificates</p>
+          <p className="muted" style={{ fontSize: '0.84375rem', fontWeight: 600 }}>{docs.length} files · lab results, imaging & certificates</p>
           <button className="btn primary" onClick={() => openModal('upload')}><I name="plus" size={16} /> Upload document</button>
         </div>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' }}>
@@ -208,8 +208,8 @@
                   <span className="pill gray">{d.tag}</span>
                 </div>
                 <div>
-                  <b style={{ fontSize: 14.5, fontWeight: 700, display: 'block' }}>{d.name}</b>
-                  <span style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>{window.U.fmtDate(d.date)} · {d.size}</span>
+                  <b style={{ fontSize: '0.90625rem', fontWeight: 700, display: 'block' }}>{d.name}</b>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--muted)', fontWeight: 600 }}>{window.U.fmtDate(d.date)} · {d.size}</span>
                 </div>
                 <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
                   {fileUrl
@@ -221,7 +221,7 @@
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   {d.reviewedAt&&<span className="pill sage" title="Document details reviewed">Reviewed</span>}
-                  {d.filePath && <button className="btn ghost sm" type="button" onClick={()=>openModal('documentReview',{...d,petId:pet.id})}>Review details</button>}
+                  {d.filePath && <button className="btn ghost sm" type="button" data-document-review={d.id} aria-label={'Review details: '+d.name} onClick={()=>openModal('documentReview',{...d,petId:pet.id})}>Review details</button>}
                   <button className="btn ghost sm" type="button" onClick={() => openModal('upload', { ...d, petId: pet.id })} style={{ flex: 1, justifyContent: 'center' }}><I name="edit" size={14} /> Edit</button>
                   <button className="btn ghost sm" type="button" onClick={() => removeItem(`/api/documents/${d.id}`, `Delete "${d.name}"?`)} style={{ flex: 1, justifyContent: 'center' }}><I name="x" size={14} /> Delete</button>
                 </div>
@@ -230,8 +230,8 @@
           })}
           <button className="card" onClick={() => openModal('upload')} style={{ padding: 16, border: '2px dashed var(--line)', background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 150, color: 'var(--muted)' }}>
             <div className="itile gray" style={{ width: 44, height: 44 }}><I name="plus" size={22} /></div>
-            <b style={{ fontSize: 13.5 }}>Upload a file</b>
-            <span style={{ fontSize: 12 }}>PDF, image or scan</span>
+            <b style={{ fontSize: '0.84375rem' }}>Upload a file</b>
+            <span style={{ fontSize: '0.75rem' }}>PDF, image or scan</span>
           </button>
         </div>
       </div>

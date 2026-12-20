@@ -7,8 +7,8 @@
   function KeyVal({ k, v }) {
     return (
       <div style={{ padding: '11px 0', borderTop: '1px solid var(--line2)', display: 'flex', justifyContent: 'space-between', gap: 14 }}>
-        <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 600 }}>{k}</span>
-        <span style={{ fontSize: 13.5, fontWeight: 700, textAlign: 'right' }}>{v}</span>
+        <span style={{ fontSize: '0.8125rem', color: 'var(--muted)', fontWeight: 600 }}>{k}</span>
+        <span style={{ fontSize: '0.84375rem', fontWeight: 700, textAlign: 'right' }}>{v}</span>
       </div>
     );
   }
@@ -25,7 +25,7 @@
         <div className="grid">
           <div className="card pad">
             <window.CardHead title="About" />
-            <p style={{ fontSize: 14.5, color: 'var(--ink2)', fontWeight: 500, lineHeight: 1.6 }}>{pet.bio || 'No profile notes yet.'}</p>
+            <p style={{ fontSize: '0.90625rem', color: 'var(--ink2)', fontWeight: 500, lineHeight: 1.6 }}>{pet.bio || 'No profile notes yet.'}</p>
             <div style={{ marginTop: 8 }}>
               <KeyVal k="Sex" v={`${pet.sex} · ${pet.altered}`} />
               <KeyVal k="Color" v={pet.color} />
@@ -39,23 +39,23 @@
           <div className="card pad">
             <window.CardHead title="Weight" action="Full history" onAction={() => go('pet', pet.id, 'weight')} />
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginBottom: 4 }}>
-              <span style={{ fontFamily: 'var(--disp)', fontSize: 30, fontWeight: 700 }}>{pet.weight}<span style={{ fontSize: 15, color: 'var(--muted)' }}> {pet.weightUnit}</span></span>
+              <span style={{ fontFamily: 'var(--disp)', fontSize: '1.875rem', fontWeight: 700 }}>{pet.weight}<span style={{ fontSize: '0.9375rem', color: 'var(--muted)' }}> {pet.weightUnit}</span></span>
               {Number.isFinite(pet.weight) && pet.weightRange?.length === 2 && pet.weightRange.every(Number.isFinite) && pet.weight >= pet.weightRange[0] && pet.weight <= pet.weightRange[1] && <span className="pill sage">Within range</span>}
             </div>
-            {w.length ? <window.MiniSpark data={w} color={pet.accent} w={320} h={56} /> : <p className="muted" style={{ fontSize: 13.5 }}>No weight readings yet.</p>}
+            {w.length ? <window.MiniSpark data={w} color={pet.accent} w={320} h={56} /> : <p className="muted" style={{ fontSize: '0.84375rem' }}>No weight readings yet.</p>}
           </div>
         </div>
 
         <div className="grid">
           {nextVisit && (
-            <div className="card pad" style={{ background: 'linear-gradient(135deg,#fff,#F3F8F4)' }}>
+            <div className="card pad" style={{ background: 'linear-gradient(135deg,var(--card),var(--pet-hero))' }}>
               <window.CardHead title="Next visit" />
               <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
                 <div className="itile sage" style={{ width: 52, height: 52 }}><I name="calendar" size={24} /></div>
                 <div>
-                  <b style={{ fontSize: 15.5 }}>{nextVisit.title}</b>
-                  <div style={{ fontSize: 13, color: 'var(--ink2)', fontWeight: 600 }}>{U.fmtDate(nextVisit.date, { year: false })} · {nextVisit.time}</div>
-                  <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{nextVisit.with}</div>
+                  <b style={{ fontSize: '0.96875rem' }}>{nextVisit.title}</b>
+                  <div style={{ fontSize: '0.8125rem', color: 'var(--ink2)', fontWeight: 600 }}>{U.fmtDate(nextVisit.date, { year: false })} · {nextVisit.time}</div>
+                  <div style={{ fontSize: '0.78125rem', color: 'var(--muted)' }}>{nextVisit.with}</div>
                 </div>
               </div>
             </div>
@@ -67,7 +67,7 @@
               <>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
                   <div className="itile blue" style={{ width: 46, height: 46 }}><I name="vet" size={22} /></div>
-                  <div><b style={{ fontSize: 14.5 }}>{vet.name}</b><div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{vet.contact}</div></div>
+                  <div><b style={{ fontSize: '0.90625rem' }}>{vet.name}</b><div style={{ fontSize: '0.78125rem', color: 'var(--muted)' }}>{vet.contact}</div></div>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   {vet.phone&&<a className="btn ghost sm" href={'tel:' + vet.phone} style={{ flex: 1, justifyContent: 'center' }}><I name="phone" size={15} /> Call</a>}
@@ -77,7 +77,7 @@
             ) : (
               <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                 <div className="itile gray" style={{ width: 46, height: 46 }}><I name="vet" size={22} /></div>
-                <div><b style={{ fontSize: 14.5 }}>No primary vet assigned</b><div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Add or choose a clinic from Vet Contacts.</div></div>
+                <div><b style={{ fontSize: '0.90625rem' }}>No primary vet assigned</b><div style={{ fontSize: '0.78125rem', color: 'var(--muted)' }}>Add or choose a clinic from Vet Contacts.</div></div>
               </div>
             )}
           </div>
@@ -91,7 +91,7 @@
                   <div className="meta"><b>{m.name}</b><span>{m.dose} · {m.freq}</span></div>
                 </div>
               ))}
-              {meds.length === 0 && <p className="muted" style={{ fontSize: 13.5, padding: '6px 0' }}>No active medications.</p>}
+              {meds.length === 0 && <p className="muted" style={{ fontSize: '0.84375rem', padding: '6px 0' }}>No active medications.</p>}
             </div>
           </div>
         </div>
@@ -129,11 +129,11 @@
                   </div>
                   <div className="tlbody">
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-                      <b style={{ fontSize: 15.5, fontFamily: 'var(--disp)', fontWeight: 700, flex: 1, minWidth: 0, lineHeight: 1.2 }}>{r.title}</b>
-                      <span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700, flex: 'none', whiteSpace: 'nowrap', paddingTop: 2 }}>{U.fmtDate(r.date)}</span>
+                      <b style={{ fontSize: '0.96875rem', fontFamily: 'var(--disp)', fontWeight: 700, flex: 1, minWidth: 0, lineHeight: 1.2 }}>{r.title}</b>
+                      <span style={{ fontSize: '0.78125rem', color: 'var(--muted)', fontWeight: 700, flex: 'none', whiteSpace: 'nowrap', paddingTop: 2 }}>{U.fmtDate(r.date)}</span>
                     </div>
-                    <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 600, margin: '3px 0 7px' }}>{r.by} · {r.place}</div>
-                    <p style={{ fontSize: 13.5, color: 'var(--ink2)', fontWeight: 500, lineHeight: 1.55 }}>{r.note}</p>
+                    <div style={{ fontSize: '0.78125rem', color: 'var(--muted)', fontWeight: 600, margin: '3px 0 7px' }}>{r.by} · {r.place}</div>
+                    <p style={{ fontSize: '0.84375rem', color: 'var(--ink2)', fontWeight: 500, lineHeight: 1.55 }}>{r.note}</p>
                     <div style={{ display: 'flex', gap: 8, flexWrap:'wrap', marginTop: 10 }}>
                       <span className={'pill ' + k.tone}>{r.type}</span>
                       {r.totalCost && <span className="pill sage">Total {r.totalCost}</span>}

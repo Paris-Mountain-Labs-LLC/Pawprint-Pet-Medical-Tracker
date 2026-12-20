@@ -198,7 +198,22 @@
       </section></div>;
   }
 
+  const appearanceKey = 'pawprint.appearance.v1';
+  const appearanceOptions = ['system', 'light', 'dark'];
+  function storedAppearance() {
+    try {
+      const value = window.localStorage.getItem(appearanceKey);
+      if (appearanceOptions.includes(value)) return value;
+    } catch {}
+    return 'system';
+  }
+
   function App() {
+    const [appearance, setAppearance] = useState(storedAppearance);
+    React.useLayoutEffect(() => {
+      document.documentElement.dataset.appearance = appearance;
+      try { window.localStorage.setItem(appearanceKey, appearance); } catch {}
+    }, [appearance]);
     const saved = {};
     const [screen, setScreen] = useState(saved.screen || 'dashboard');
     const [petId, setPetId] = useState(saved.petId || '');
@@ -274,6 +289,7 @@
     const scheduleCount = (D.care || []).filter(c=>!c.snooze && c.days<=0).length;
 
     function applyData(next) {
+      window.PawprintPruneDocumentReviewDrafts?.(next);
       if (modal?.type==='pet' && !data.pets.length && next.pets.length) setModal(null);
       setFailed(false);
       window.DATA = next;
@@ -476,6 +492,19 @@
             : <>
           {screen==='about'&&<About version={D.version} demo={D.demo}/>}
           {screen==='settings'&&<div className="content grid">
+            <section className="card pad appearance-panel">
+              <h2>Appearance</h2>
+              <div className="field">
+                <label htmlFor="pawprint-appearance">Theme</label>
+                <select id="pawprint-appearance" className="input appearance-select" value={appearance}
+                        onChange={e=>setAppearance(e.target.value)}>
+                  <option value="system">Match the device</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </div>
+              <p className="muted">This preference applies on this device.</p>
+            </section>
             <section className="card pad"><h2>Household</h2><p>{D.household.label}</p>
               <button className="btn ghost" onClick={()=>openModal('household',D.household)}>Edit household profile</button></section>
             <section className="card pad"><h2>Household backups</h2>
