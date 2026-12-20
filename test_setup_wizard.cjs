@@ -7,6 +7,7 @@ const {createInterface}=require('node:readline');
 const {mkdtempSync,rmSync}=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
+const {pdf}=require('./test_document_review.cjs');
 const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2QAAAAASUVORK5CYII=','base64');
 
 async function server(root) {
@@ -60,31 +61,39 @@ async function exercise(browser,root){
     await preview.waitFor();
     await page.waitForFunction(()=>document.querySelector('[alt="Selected pet photo preview"]')?.naturalWidth>0);
     await button('Save pet').click();
-    await title('Add your vet');
+    await title('Add a document');
+    await page.getByText('Step 2 of 4',{exact:true}).waitFor();
     await button('Finish later').click();
     await button('Finish setup').waitFor();
     await app.stop();app=await server(root); // Different port and process; preferences must survive.
     await page.goto(app.origin);
     await button('Finish setup').click();
-    await title('Add your vet');
-    await page.getByLabel('Clinic name (required)').fill('Maple Fictional Animal Clinic');
-    await page.getByLabel('Clinic phone (optional)').fill('864-555-0100');
-    await button('Save vet').click();
     await title('Add a document');
     await page.locator('input[name="file"]').setInputFiles({name:'rabies.png',mimeType:'image/png',buffer:PNG});
     await button('Save and add another').click();
     await title('Review document details');
     await button('Done').click();
-    await page.getByText('Already saved: rabies.png', {exact:false}).waitFor();
-    await page.locator('input[name="file"]').setInputFiles({name:'exam.png',mimeType:'image/png',buffer:PNG});
+    await page.getByText('Already saved: rabies.png',{exact:false}).waitFor();
+    await page.locator('input[name="file"]').setInputFiles({name:'fictional-visit.pdf',mimeType:'application/pdf',
+      buffer:pdf(['Patient: Maple Test Pet','Clinic: Maple Fictional Animal Clinic','Phone: 864-555-0100','Next appointment scheduled: 2099-03-09 10:00 AM'])});
     await button('Save document').click();
     await title('Review document details');
+    await page.getByRole('checkbox',{name:/^Keep vet contact/}).check();
+    await page.getByRole('checkbox',{name:/^Keep booked appointment/}).check();
+    await button('Save selected').click();
+    await page.getByRole('status').filter({hasText:'2 saved and verified.'}).waitFor();
+    const snapshot=async()=>await (await page.request.get(app.origin+'/api/data',{headers:{authorization:app.auth}})).json();
+    const reviewed=await snapshot();
+    assert.ok(!reviewed.pets[0].vetId,'confirmation saves contact but must not assign it automatically');
+    assert.equal(reviewed.vets.length,1);
+    assert.equal(reviewed.visits.length,1);
     await button('Done').click();
-    await title('Add a date to remember');
-    await page.getByLabel('Title (required)').fill('Fictional checkup');
-    await page.getByLabel('Date (required)').fill('2099-03-09');
-    await button('Save appointment').click();
-    await title('You’re ready to go');
+    await title('Add your vet');
+    await page.getByText('Step 3 of 4',{exact:true}).waitFor();
+    assert.equal(await page.getByLabel('Use an existing clinic').inputValue(),reviewed.vets[0].id);
+    assert.equal(await page.getByLabel('Clinic name (required)').count(),0);
+    await button('Set as primary vet').click();
+    await title('You’re ready to go'); // A confirmed future appointment already fills the date step.
     assert.ok((await page.locator('.setup-summary').innerText()).includes('Maple Fictional Animal Clinic'));
     await button('Preview boarding report').click();
     await page.getByRole('dialog',{name:'Export vet records'}).waitFor();
@@ -95,6 +104,19 @@ async function exercise(browser,root){
     await page.reload();
     await title('Health Dashboard');
     assert.equal(await button('Finish setup').count(),0);
+    // Previous versions stored clinic=1 even though it appeared before Document;
+    // reopening an old paused checkpoint still lands on that same phase.
+    const pet=(await snapshot()).pets[0];
+    const legacy=await page.request.put(app.origin+'/api/first-setup',{headers:{authorization:app.auth},data:{step:1,pet:pet.id,status:'paused'}});
+    assert.ok(legacy.ok());
+    await page.reload();
+    await button('Finish setup').click();
+    await title('Add your vet');
+    await page.getByText('Step 3 of 4',{exact:true}).waitFor();
+    await button('Keep and continue').click();
+    await title('You’re ready to go');
+    await button('Go to dashboard').click();
+    await title('Health Dashboard');
       const res=await page.request.get(app.origin+'/api/data',{headers:{authorization:app.auth}});
       const d=await res.json(), p=d.pets[0];
       assert.equal(d.pets.length,1);assert.equal(d.vets.length,1);assert.equal(p.vetId,d.vets[0].id);
@@ -104,7 +126,7 @@ async function exercise(browser,root){
       const denied=await page.request.put(app.origin+'/api/first-setup',{data:{step:0,pet:'',status:'paused'}});
       assert.ok(denied.status()===401||denied.status()===403);
     assert.deepEqual(errors,[]);
-    console.log('hosted: photo preview, save, restart/resume, vet link, document, date, PDF, completion passed');
+    console.log('hosted: pet first, document next, confirmed clinic/date reused, original preserved, legacy checkpoint and PDF passed');
   } finally {await context.close();await app.stop()}
 }
 (async()=>{

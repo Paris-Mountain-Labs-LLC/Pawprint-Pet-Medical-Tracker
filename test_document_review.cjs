@@ -70,8 +70,8 @@ assert.equal(extract(pages('DOB: Weight: 9.3 LBS')).suggestions[0].fields.weight
 assert.equal(extract(pages('Medication: FictionalMed\nQuantity:\nRefills:\nOther:\nExpires:\nInstructions:\n06/05/25')).suggestions.length,0);
 console.log('Document extraction: evidence, ambiguity, units, doses, and scheduled vs follow-up passed');
 
-function pdf() {
-  const stream='BT /F1 14 Tf 45 750 Td 25 TL '+lines.map(text=>'('+text+') Tj T*').join(' ')+' ET';
+function pdf(source=lines) {
+  const stream='BT /F1 14 Tf 45 750 Td 25 TL '+source.map(text=>'('+text+') Tj T*').join(' ')+' ET';
   const objects=[
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',

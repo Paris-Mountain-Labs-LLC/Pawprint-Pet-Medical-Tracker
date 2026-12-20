@@ -488,7 +488,7 @@
           {screen === 'dashboard' && <>
             {Setup && !D.demo && setup && setup.status!=='done' && <div className="content setup-resume">
               <section className="card pad"><h2>Set up your pet’s records</h2>
-                <p className="muted">Add a vet, an important document, and a date to remember.</p>
+                <p className="muted">Add a document, review its details, and fill in anything still missing.</p>
                 <button className="btn primary" onClick={()=>setSetupOpen(true)}>{setup.status?'Finish setup':'Start guided setup'}</button>
               </section>
             </div>}

@@ -43,7 +43,7 @@
       }
       return false;
     });
-    return matches.length===1;
+    return matches.length===1 ? matches[0] : null;
   }
   const fieldName=(index,field)=>'draft-'+index+'-'+field;
   function Draft({draft,index,pet,patient,selected,status,busy,onSelect}) {
@@ -133,8 +133,9 @@
               ...(draft.kind==='vet'?{role:'Primary care',assignedPets:[]}:{}),
             },files:{}});
             const after=await store.load();
-            if(!verifiedNew(before,after,target,draft.kind,values))throw Error('Save did not match readback.');
-            onSaved(after);
+            const record=verifiedNew(before,after,target,draft.kind,values);
+            if(!record)throw Error('Save did not match readback.');
+            onSaved(after,{kind:draft.kind,record});
             setStatus(index,'saved');choose(index,false);saved++;
           }catch(err) {
             if(sent) {
