@@ -22,7 +22,7 @@ function extract(pages, { today = new Date().toLocaleDateString('sv-SE') } = {})
     if(unique.size>1)issues.push('More than one '+label+' was found. Check the document.');
     else if(unique.size===1)fields[key]=field(...candidates[0]);
   };
-  const top=lines.filter(line=>line.page===1&&line.index<10);
+  const top=lines.filter(line=>line.page===1).slice(0,12);
   const clinic=[];
   const vet={};
   const labeledClinics=matches(/^(?:clinic(?: name)?|vet clinic|veterinary clinic|animal hospital)\s*:\s*(.{1,160})$/i);
@@ -37,6 +37,13 @@ function extract(pages, { today = new Date().toLocaleDateString('sv-SE') } = {})
       email:/^(?:clinic )?e-?mail\s*:\s*([^\s@]+@[^\s@]+\.[^\s@]+)$/i,
       address:/^(?:clinic address|address)\s*:\s*(.{1,200})$/i
     }))single(key,matches(rx,page),vet,clinic,key);
+    if(!vet.address&&clinicHeaders.length===1) {
+      const start=page.findIndex(x=>x.text===vet.name.source.text);
+      const one=page[start+1], two=page[start+2];
+      if(one&&two&&/^\d{1,7}\s+[\p{L}\d .#'’-]{2,80}$/u.test(one.text)&&
+        /^[\p{L} .’'-]+,?\s+[A-Z]{2}\s+\d{5}(?:-\d{4})?$/u.test(two.text))
+        vet.address=field(one.text+', '+two.text,{page:one.page,text:one.text+' / '+two.text});
+    }
     add('vet',vet,clinic);
   } else warnings.push(...clinic);
   const patient={};
@@ -65,6 +72,43 @@ function extract(pages, { today = new Date().toLocaleDateString('sv-SE') } = {})
     const value=hit.slice(1).join('-'), stamp=new Date(value+'T00:00:00Z');
     return !Number.isNaN(+stamp)&&stamp.toISOString().slice(0,10)===value?value:'';
   };
+  const serviceDates=matches(/^(?:service date|visit date|date of (?:visit|service)|exam date)\s*:\s*(.+)$/i)
+    .map(([value,source])=>[date(value),source]).filter(([value])=>value&&value<=today);
+  serviceDates.push(...examSummaries.map(([,source])=>[date(source.text),source]).filter(([value])=>value&&value<=today));
+  const receipt=top.some(({text})=>/\b(?:veterinary (?:receipt|invoice)|invoice number|patient invoice)\b/i.test(text));
+  const items=[];
+  if(receipt) {
+    const names=(patient.name?.value||'').split(/\s+/).filter(Boolean);
+    for(const line of lines) {
+      const row=line.text.match(/^(.{2,180}?)\s+(\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})\s+(\d+(?:\.\d+)?)\s+\$?\s*\d+[.,]\d{2}(?:\s|$)/);
+      if(!row)continue;
+      const when=date(row[2]);
+      if(!when||when>today)continue;
+      // Require the named patient to match the row when one is printed.
+      const cells=row[1].trim().split(/\s+/);
+      if(names.length&&(cells.length<=names.length||names.some((name,i)=>name.toLowerCase()!==cells[i]?.toLowerCase())))continue;
+      const title=cells.slice(names.length).join(' ').trim();
+      if(!/^[\p{L}\d][\p{L}\d .,'’()&/+\-]{1,119}$/u.test(title)||
+        /\b(?:payment|subtotal|balance|service date|invoice number)\b/i.test(title))continue;
+      serviceDates.push([when,line]);
+      if(/\b(?:test|panel|screen(?:ing)?|culture|assay|titer|titre|urinalysis|bloodwork|blood work|cytology|radiographs?)\b/i.test(title))
+        items.push({kind:'test',fields:{name:field(title,line),date:field(when,line)},issues:[]});
+      else if(/\b(?:tablets?|tabs?|capsules?|caps?|chewables?|oral (?:solution|suspension)|ointment|medication)\b/i.test(title))
+        items.push({kind:'receiptMedication',fields:{name:field(title,line),date:field(when,line)},issues:['The receipt lists a charge, not dosing instructions. Verify the prescription label before marking it ongoing.']});
+    }
+  }
+  // A completed chart entry needs a single past or current treatment date;
+  // invoice, payment and issue dates are not acceptable evidence by themselves.
+  const visit={}, visitIssues=[];
+  single('date',serviceDates,visit,visitIssues,'service date');
+  if(visit.date) {
+    visit.title=field('Vet visit',visit.date.source);
+    if(vet.name)visit.place=vet.name;
+    single('reason',matches(/^(?:reason for (?:visit|exam)|visit reason|chief complaint)\s*:\s*(.{1,220})$/i),visit,visitIssues,'visit reason');
+    add('historicalVisit',visit,visitIssues);
+  }else if(serviceDates.length>1)warnings.push('The receipt lists several service dates. No completed visit was filled in.');
+  for(const item of items)if(!suggestions.some(s=>s.kind===item.kind&&s.fields.name?.value.toLowerCase()===item.fields.name.value.toLowerCase()&&s.fields.date?.value===item.fields.date.value))
+    suggestions.push(item);
   const weight=[];
   const labeledWeights=matches(/^(?:DOB:\s*)?(?:current |body )?weight\s*:\s*(.+)$/i);
   const narrativeWeights=matches(/(?:^|[.!?]\s+)(?:(?:his|her|their|the patient's|the pet's) )?weight today (?:is|was)\s+(\d{1,4}(?:\.\d{1,3})?\s*(?:kg|kgs|kilograms?|lbs?|pounds?))\b/i);
@@ -114,6 +158,12 @@ function extract(pages, { today = new Date().toLocaleDateString('sv-SE') } = {})
     const given=nearby.some(({text})=>/^(?:(?:directions|instructions|note|treatment)\s*:\s*)?(?:we (?:successfully )?)?(?:already )?(?:administered|gave|injected)\b/i.test(text));
     if(expired||given){warnings.push('An expired or historical prescription was not suggested as an active medication.');continue;}
     const f={name:field(v,l)}, issues=[];
+    const printedDates=matches(/^(?:prescribed(?: date)?|dispensed(?: date)?|prescription date)\s*:\s*(.+)$/i,labelBlock)
+      .map(([value,source])=>[date(value),source]).filter(([value])=>value&&value<=today);
+    single('date',printedDates,f,issues,'prescription date');
+    for(const [key,rx] of Object.entries({next:/^(?:next dose(?: date)?|dose due)\s*:\s*(.+)$/i,refill:/^(?:next refill(?: date)?|refill due)\s*:\s*(.+)$/i}))
+      single(key,matches(rx,labelBlock).map(([value,source])=>[date(value),source]).filter(([value])=>value&&value>=today),f,issues,key);
+
     single('dose',matches(/^dose\s*:\s*(.{1,150})$/i,nearby),f,issues,'dose');
     single('freq',matches(/^(?:frequency|schedule)\s*:\s*(.{1,150})$/i,nearby),f,issues,'frequency');
     const direction=matches(/^(?:directions|instructions|sig)\s*:\s*(.{1,220})$/i,nearby);

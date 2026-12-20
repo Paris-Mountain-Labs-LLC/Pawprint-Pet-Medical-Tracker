@@ -13,7 +13,7 @@ import mimetypes
 import os
 import sqlite3
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from email import policy
 from email.parser import BytesParser
 from http import HTTPStatus
@@ -316,6 +316,7 @@ def init_db():
             "file_path": "ALTER TABLE documents ADD COLUMN file_path TEXT",
             "mime_type": "ALTER TABLE documents ADD COLUMN mime_type TEXT",
             "original_name": "ALTER TABLE documents ADD COLUMN original_name TEXT",
+            "reviewed_at": "ALTER TABLE documents ADD COLUMN reviewed_at TEXT",
         }.items():
             if column not in existing:
                 conn.execute(ddl)
@@ -418,10 +419,10 @@ def get_data():
             "weight": weights,
             "reminders": reminders,
             "vaccines": group(conn.execute("SELECT pet_id, id, name, type, given, due, status, by_name AS by FROM vaccines ORDER BY due").fetchall(), "pet_id"),
-            "meds": group(conn.execute("SELECT pet_id, id, name, purpose, dose, freq, next, color, cost, active, refill FROM medications ORDER BY id").fetchall(), "pet_id"),
+            "meds": group(conn.execute("SELECT pet_id, id, name, purpose, dose, freq, next, color, cost, active, refill, date_alerts AS dateAlerts FROM medications ORDER BY id").fetchall(), "pet_id"),
             "food": {r["pet_id"]: {k: r[k] for k in r.keys() if k != "pet_id"} for r in conn.execute("SELECT * FROM food").fetchall()},
             "records": records,
-            "documents": group(conn.execute("SELECT pet_id, id, name, kind, date, size, tag, file_path AS filePath, mime_type AS mimeType, original_name AS originalName FROM documents ORDER BY date DESC").fetchall(), "pet_id"),
+            "documents": group(conn.execute("SELECT pet_id, id, name, kind, date, size, tag, file_path AS filePath, mime_type AS mimeType, original_name AS originalName, reviewed_at AS reviewedAt FROM documents ORDER BY date DESC").fetchall(), "pet_id"),
             "vets": [
                 {**{k: r[k] for k in r.keys() if k not in ("primary_flag", "emergency_flag")}, "primary": bool(r["primary_flag"]), "emergency": bool(r["emergency_flag"])}
                 for r in conn.execute("SELECT * FROM vets ORDER BY emergency_flag DESC, primary_flag DESC, name").fetchall()
@@ -572,7 +573,8 @@ def post_data(path, payload):
             conn.execute("INSERT INTO vaccines (pet_id, name, type, given, due, status, by_name) VALUES (?, ?, ?, ?, ?, ?, ?)", (payload["petId"], payload.get("name"), payload.get("type"), payload.get("given"), payload.get("due"), payload.get("status", "current"), payload.get("by")))
         elif path == "/api/medications":
             conn.execute("INSERT INTO medications (pet_id, name, purpose, dose, freq, next, color, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (payload["petId"], payload.get("name"), payload.get("purpose"), payload.get("dose"), payload.get("freq"), payload.get("next"), payload.get("color", "#EC6A4D"), payload.get("cost", "")))
-            conn.execute("UPDATE medications SET refill=? WHERE id=last_insert_rowid()", (payload.get("refill"),))
+            conn.execute("UPDATE medications SET refill=?, date_alerts=? WHERE id=last_insert_rowid()",
+                         (payload.get("refill"), int(payload.get("dateAlerts") is not False)))
         elif path == "/api/reminders":
             reminder_id = f"{slug(payload.get('title', 'reminder'))}-{uuid.uuid4().hex[:4]}"
             due = payload.get("due") or date.today().isoformat()
@@ -690,8 +692,8 @@ def put_data(path, payload):
             if conn.execute("SELECT 1 FROM record_documents l JOIN records r ON r.id=l.record_id WHERE l.document_id=? AND r.pet_id<>?", (item_id,payload["petId"])).fetchone():
                 raise ValueError("Unlink this document from its medical records before changing pets.")
             conn.execute(
-                "UPDATE documents SET pet_id = ?, name = ?, kind = ?, date = ?, tag = ? WHERE id = ?",
-                (payload["petId"], payload.get("name"), payload.get("kind", "PDF"), payload.get("date") or date.today().isoformat(), payload.get("tag"), item_id),
+                "UPDATE documents SET reviewed_at = CASE WHEN pet_id = ? THEN reviewed_at END, pet_id = ?, name = ?, kind = ?, date = ?, tag = ? WHERE id = ?",
+                (payload["petId"], payload["petId"], payload.get("name"), payload.get("kind", "PDF"), payload.get("date") or date.today().isoformat(), payload.get("tag"), item_id),
             )
         elif resource == "visits":
             conn.execute(
@@ -1178,6 +1180,24 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         length = int(self.headers.get("Content-Length", "0"))
+        review = re.fullmatch(r"/api/documents/([1-9]\d{0,17})/review", parsed.path)
+        if review:
+            if DEMO or not 0 < length <= 1024 or self.headers.get_content_type() != "application/json":
+                return self.send_json(400, {"error": "Expected a document review reference."})
+            try:
+                value = json.loads(self.rfile.read(length))
+                if not isinstance(value, dict) or set(value) != {"petId"} or not isinstance(value["petId"], str):
+                    raise ValueError
+                with connect() as db:
+                    row=db.execute("UPDATE documents SET reviewed_at=COALESCE(reviewed_at,?) WHERE id=? AND pet_id=? AND file_path IS NOT NULL",
+                                   (datetime.now(timezone.utc).isoformat(timespec="seconds"), int(review[1]), value["petId"]))
+                    if not row.rowcount:
+                        return self.send_json(404, {"error": "Document not found for this pet."})
+                return self.send_json(200, {"ok": True, "data": get_data()})
+            except (ValueError, UnicodeError):
+                return self.send_json(400, {"error": "Invalid document review reference."})
+            except sqlite3.Error:
+                return self.send_json(503, {"error": "Could not save document review status."})
         if parsed.path == "/api/first-setup":
             if DEMO or not 1 <= length <= 1024 or self.headers.get_content_type() != "application/json":
                 return self.send_json(400, {"error": "Invalid setup state."})

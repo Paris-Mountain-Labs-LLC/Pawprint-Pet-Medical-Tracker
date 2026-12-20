@@ -47,6 +47,7 @@ function createHTTP(request = globalThis.fetch.bind(globalThis)) {
       save: value => send('/api/first-setup','PUT',value)
     }),
     save({kind, id, fields, files = {}}) {
+      if (kind === 'documentReview') return send('/api/documents/'+key(id)+'/review','PUT',fields);
       if (kind === 'household') return send('/api/household', 'PUT', fields);
       if (kind === 'food') return send('/api/food', 'POST', fields);
       const form = kind === 'pet' || kind === 'record' || (kind === 'upload' && id == null);
