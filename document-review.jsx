@@ -7,7 +7,7 @@
     appointment:['Booked appointment','visit',[['title','Title','text',true],['date','Appointment date','date',true],['time','Time','time'],['place','Clinic']]],
     reminder:['Follow-up reminder (not booked)','reminder',[['title','Title','text',true],['due','Reminder date','date',true],['detail','Details']]],
     historicalVisit:['Completed visit','record',[['title','Visit title','text',true],['date','Service date','date',true],['place','Clinic'],['reason','Reason for visit']]],
-    test:['Test','record',[['name','Test name','text',true],['date','Service date','date',true]]],
+    test:['Test listed on receipt','record',[['name','Test name','text',true],['date','Service date','date',true]]],
     receiptMedication:['Medication','record',[]],
     medication:['Medication','record',[]]
   };
@@ -16,6 +16,9 @@
     [['name','Medication','text',true],['dose','Dose','text',true],['freq','Frequency','text',true],['next','Next dose date','date'],['refill','Refill date','date']]:
     [['name','Medication','text',true],['date','History date','date',true],['dose','Dose (if known)'],['freq','Frequency (if known)']];
   const chartTypes={historicalVisit:'Wellness',test:'Lab',medicationHistory:'Medication'};
+  const receiptLabels={vet:'Vet contacts',weight:'Weight readings',historicalVisit:'Completed visits',
+    test:'Tests listed on receipt',medicationHistory:'Dated medication history',medication:'Ongoing medications',
+    appointment:'Appointments',reminder:'Follow-up reminders'};
   const norm=v=>String(v??'').trim().replace(/\s+/g,' ').toLowerCase();
   function duplicate(d,pet,kind,f) {
     if(chartTypes[kind])return (d.records?.[pet.id]||[]).some(v=>v.type===f.type&&v.date===f.date&&norm(v.title)===norm(f.title)&&
@@ -71,7 +74,7 @@
         <input type="checkbox" checked={selected} onChange={e=>onSelect(index,e.target.checked)} disabled={busy}/>
         Keep {label.toLowerCase()}{summary!=null?' · '+String(summary)+(draft.kind==='weight'?' '+draft.fields.weightUnit.value:''):''}
       </label>}
-      {isSaved?<p role="status">Saved and verified.</p>:<fieldset hidden={!selected||uncertain} disabled={!selected||busy||uncertain} className="scan-fields">
+      {isSaved?<p role="status">Saved and verified.{status.recordName&&<> <b>{status.recordName}</b></>}</p>:<fieldset hidden={!selected||uncertain} disabled={!selected||busy||uncertain} className="scan-fields">
         <legend className="visually-hidden">Review {label.toLowerCase()}</legend>
         {med&&<div className="field">
           <label htmlFor={prefix+'-mode'}>Record medication as</label>
@@ -98,6 +101,7 @@
           <label><input name={fieldName(index,'confirmPrescription')} type="checkbox" required/> I verified the ongoing dose and frequency against the prescription.</label>
         </>}
         {chartTypes[draft.kind]&&<p className="muted">Saved to Medical records with the original attached.</p>}
+        {draft.kind==='test'&&<p className="muted">This is a billed item. The receipt does not confirm that the test was performed and has no result.</p>}
         {wrongPet&&<label><input name={fieldName(index,'confirmPet')} type="checkbox" required/> I checked that this document belongs to {pet.name}.</label>}
       </fieldset>}
       {status?.message&&<p role="alert">{status.message}</p>}
@@ -122,6 +126,8 @@
     const [selected,setSelected]=useState({}),[statuses,setStatuses]=useState({});
     const [summary,setSummary]=useState(''),[blocked,setBlocked]=useState(false);
     const [reviewedAt,setReviewedAt]=useState(doc.reviewedAt||'');
+    const [receipt,setReceipt]=useState(Array.isArray(doc.reviewedEntries)?doc.reviewedEntries:[]);
+    const groupedReceipt=Object.entries(receiptLabels).map(([kind,label])=>[label,receipt.filter(entry=>entry.kind===kind)]).filter(([,entries])=>entries.length);
     const [controller]=useState(()=>new AbortController());
     const id=useId();
     function close(){if(!busyRef.current)closeRef.current();}
@@ -131,8 +137,9 @@
       e.preventDefault();
       if(busyRef.current||blocked||!selectedIndexes.length)return;
       const form=new FormData(e.currentTarget);
-      const setStatus=(i,state,message)=>setStatuses(current=>({...current,[i]:{state,message}}));
+      const setStatus=(i,state,message,recordName)=>setStatuses(current=>({...current,[i]:{state,message,recordName}}));
       let saved=0, skipped=0, duplicateCount=0, halted=false, statusUnknown=false;
+      const entries=[];
       busyRef.current=true;setBusy(true);setSummary('');
       try {
         for(const index of selectedIndexes) {
@@ -164,7 +171,9 @@
               note:actualKind==='medicationHistory'?[
                 draft.kind==='receiptMedication'?'Listed on receipt; administration not confirmed.':'Dated prescription history.',
                 values.dose?'Dose: '+values.dose:'',values.freq?'Frequency: '+values.freq:''
-              ].filter(Boolean).join(' '):values.reason||'',
+              ].filter(Boolean).join(' '):actualKind==='test'?
+                'Billed item on the receipt. The receipt does not establish that the test was performed and provides no result.':
+                values.reason||'',
               documentIds:[doc.id]
             }:{...values};
             if(duplicate(before,target,actualKind,payload)){
@@ -184,7 +193,9 @@
             const record=verifiedNew(before,after,target,actualKind,payload);
             if(!record)throw Error('Save did not match readback.');
             onSaved(after,{kind:actualKind,record});
-            setStatus(index,'saved');choose(index,false);saved++;
+            entries.push({kind:actualKind,id:String(record.id),label:String(record.title||record.name||
+              (actualKind==='weight'?record.v+' '+target.weightUnit:'Saved entry')).slice(0,180)});
+            setStatus(index,'saved',null,record.title||record.name||'');choose(index,false);saved++;
           }catch(err) {
             if(sent) {
               setStatus(index,'uncertain','Could not verify this save. Check the records before trying again.');
@@ -197,11 +208,12 @@
         if(!halted&&!controller.signal.aborted&&saved+duplicateCount===selectedIndexes.length) {
           try {
             const store=window.PawprintData;
-            await store.save({kind:'documentReview',id:doc.id,fields:{petId:pet.id},files:{}});
+            await store.save({kind:'documentReview',id:doc.id,fields:{petId:pet.id,entries},files:{}});
             const latest=await store.load();
-            const stamp=latest.documents?.[pet.id]?.find(d=>d.id===doc.id)?.reviewedAt;
-            if(!stamp)throw Error('Review marker was not verified.');
-            setReviewedAt(stamp);onSaved(latest);
+            const reviewed=latest.documents?.[pet.id]?.find(d=>d.id===doc.id);
+            if(!reviewed?.reviewedAt||entries.some(item=>!reviewed.reviewedEntries?.some(e=>e.kind===item.kind&&e.id===item.id)))
+              throw Error('Review marker was not verified.');
+            setReviewedAt(reviewed.reviewedAt);setReceipt(reviewed.reviewedEntries||[]);onSaved(latest);
           }catch {statusUnknown=true;}
         }
       }finally {
@@ -237,6 +249,12 @@
           <button type="button" className="btn ghost sm" disabled={busy} onClick={close}>Done</button></div>
         <div className="scan-review">
           <p><b>{doc.name}</b> · {pet.name}{reviewedAt&&<> · <span className="pill sage">Reviewed</span></>}</p>
+          {!!groupedReceipt.length&&<section className="scan-draft" aria-label="Saved review receipt">
+            <h4>Saved from this document</h4>
+            {groupedReceipt.map(([label,items])=><div key={label}><b>{label} ({items.length})</b>
+              <ul>{items.map(item=><li key={item.id}>{item.label}</li>)}</ul>
+            </div>)}
+          </section>}
           <p className="muted">The original is saved in Documents. Choose which details to keep, review them, then save only those selected.</p>
           {!result?<p role="status">Reading the document locally…</p>:<>
             {noRead[result.status]?<p role="status">{noRead[result.status]}</p>:

@@ -317,6 +317,7 @@ def init_db():
             "mime_type": "ALTER TABLE documents ADD COLUMN mime_type TEXT",
             "original_name": "ALTER TABLE documents ADD COLUMN original_name TEXT",
             "reviewed_at": "ALTER TABLE documents ADD COLUMN reviewed_at TEXT",
+            "reviewed_entries": "ALTER TABLE documents ADD COLUMN reviewed_entries TEXT NOT NULL DEFAULT '[]'",
         }.items():
             if column not in existing:
                 conn.execute(ddl)
@@ -409,6 +410,10 @@ def get_data():
             for record in rows:
                 record["documentIds"] = links.get(record["id"], [])
                 record["files"] = len(record["documentIds"])
+        documents = group(conn.execute("SELECT pet_id,id,name,kind,date,size,tag,file_path AS filePath,mime_type AS mimeType,original_name AS originalName,reviewed_at AS reviewedAt,reviewed_entries FROM documents ORDER BY date DESC").fetchall(), "pet_id")
+        for items in documents.values():
+            for d in items:
+                d["reviewedEntries"] = json.loads(d.pop("reviewed_entries") or "[]")
         return care.project({
             "demo": DEMO,
             "version": VERSION,
@@ -422,7 +427,7 @@ def get_data():
             "meds": group(conn.execute("SELECT pet_id, id, name, purpose, dose, freq, next, color, cost, active, refill, date_alerts AS dateAlerts FROM medications ORDER BY id").fetchall(), "pet_id"),
             "food": {r["pet_id"]: {k: r[k] for k in r.keys() if k != "pet_id"} for r in conn.execute("SELECT * FROM food").fetchall()},
             "records": records,
-            "documents": group(conn.execute("SELECT pet_id, id, name, kind, date, size, tag, file_path AS filePath, mime_type AS mimeType, original_name AS originalName, reviewed_at AS reviewedAt FROM documents ORDER BY date DESC").fetchall(), "pet_id"),
+            "documents": documents,
             "vets": [
                 {**{k: r[k] for k in r.keys() if k not in ("primary_flag", "emergency_flag")}, "primary": bool(r["primary_flag"]), "emergency": bool(r["emergency_flag"])}
                 for r in conn.execute("SELECT * FROM vets ORDER BY emergency_flag DESC, primary_flag DESC, name").fetchall()
@@ -692,8 +697,8 @@ def put_data(path, payload):
             if conn.execute("SELECT 1 FROM record_documents l JOIN records r ON r.id=l.record_id WHERE l.document_id=? AND r.pet_id<>?", (item_id,payload["petId"])).fetchone():
                 raise ValueError("Unlink this document from its medical records before changing pets.")
             conn.execute(
-                "UPDATE documents SET reviewed_at = CASE WHEN pet_id = ? THEN reviewed_at END, pet_id = ?, name = ?, kind = ?, date = ?, tag = ? WHERE id = ?",
-                (payload["petId"], payload["petId"], payload.get("name"), payload.get("kind", "PDF"), payload.get("date") or date.today().isoformat(), payload.get("tag"), item_id),
+                "UPDATE documents SET reviewed_at = CASE WHEN pet_id = ? THEN reviewed_at END, reviewed_entries = CASE WHEN pet_id = ? THEN reviewed_entries ELSE '[]' END, pet_id = ?, name = ?, kind = ?, date = ?, tag = ? WHERE id = ?",
+                (payload["petId"], payload["petId"], payload["petId"], payload.get("name"), payload.get("kind", "PDF"), payload.get("date") or date.today().isoformat(), payload.get("tag"), item_id),
             )
         elif resource == "visits":
             conn.execute(
@@ -867,6 +872,34 @@ def save_document_upload(form, connection=None, created=None):
             (pet_id, name, kind, form.getfirst("date") or date.today().isoformat(), size, form.getfirst("tag"), file_path, mime_type, original_name),
         )
         return cursor.lastrowid
+
+
+def verified_review_entry(db, item, pet, document):
+    """A receipt summary can only point to an existing record in this household."""
+    if (not isinstance(item, dict) or set(item) != {"kind", "id", "label"} or
+        not all(isinstance(item[key], str) for key in item) or not 1 <= len(item["id"]) <= 128):
+        raise ValueError("Invalid saved entry reference.")
+    kind, item_id = item["kind"], item["id"]
+    queries = {
+        "vet": ("SELECT name FROM vets WHERE id=?", (item_id,)),
+        "weight": ("SELECT CAST(value AS TEXT) || ' ' || pets.weight_unit FROM weight_entries JOIN pets ON pets.id=weight_entries.pet_id WHERE weight_entries.id=? AND pet_id=?", (item_id, pet)),
+        "medication": ("SELECT name FROM medications WHERE id=? AND pet_id=?", (item_id, pet)),
+        "appointment": ("SELECT title FROM visits WHERE id=? AND pet_id=?", (item_id, pet)),
+        "reminder": ("SELECT title FROM reminders WHERE id=? AND pet_id=?", (item_id, pet)),
+    }
+    type_for = {"historicalVisit": "Wellness", "test": "Lab", "medicationHistory": "Medication"}
+    if kind in type_for:
+        statement = ("SELECT records.title FROM records JOIN record_documents l ON l.record_id=records.id "
+                     "WHERE records.id=? AND records.pet_id=? AND records.type=? AND l.document_id=?")
+        parameters = (item_id, pet, type_for[kind], document)
+    elif kind in queries:
+        statement, parameters = queries[kind]
+    else:
+        raise ValueError("Unknown saved entry type.")
+    match = db.execute(statement, parameters).fetchone()
+    if not match or not match[0]:
+        raise ValueError("A saved entry could not be verified.")
+    return {"kind": kind, "id": item_id, "label": str(match[0])[:180]}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -1182,17 +1215,26 @@ class Handler(SimpleHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         review = re.fullmatch(r"/api/documents/([1-9]\d{0,17})/review", parsed.path)
         if review:
-            if DEMO or not 0 < length <= 1024 or self.headers.get_content_type() != "application/json":
+            if DEMO or not 0 < length <= 8192 or self.headers.get_content_type() != "application/json":
                 return self.send_json(400, {"error": "Expected a document review reference."})
             try:
                 value = json.loads(self.rfile.read(length))
-                if not isinstance(value, dict) or set(value) != {"petId"} or not isinstance(value["petId"], str):
+                if not isinstance(value, dict) or set(value) - {"petId","entries"} or not isinstance(value.get("petId"), str):
                     raise ValueError
+                entries=value.get("entries", [])
+                if not isinstance(entries, list) or len(entries)>20:
+                    raise ValueError
+                pet, document=value["petId"], int(review[1])
                 with connect() as db:
-                    row=db.execute("UPDATE documents SET reviewed_at=COALESCE(reviewed_at,?) WHERE id=? AND pet_id=? AND file_path IS NOT NULL",
-                                   (datetime.now(timezone.utc).isoformat(timespec="seconds"), int(review[1]), value["petId"]))
-                    if not row.rowcount:
+                    db.execute("BEGIN IMMEDIATE")
+                    source=db.execute("SELECT reviewed_entries FROM documents WHERE id=? AND pet_id=? AND file_path IS NOT NULL",(document,pet)).fetchone()
+                    if not source:
                         return self.send_json(404, {"error": "Document not found for this pet."})
+                    found=[verified_review_entry(db,item,pet,document) for item in entries]
+                    receipt={(x["kind"],x["id"]):x for x in json.loads(source["reviewed_entries"])}
+                    receipt.update({(x["kind"],x["id"]):x for x in found})
+                    db.execute("UPDATE documents SET reviewed_at=COALESCE(reviewed_at,?), reviewed_entries=? WHERE id=?",
+                               (datetime.now(timezone.utc).isoformat(timespec="seconds"),json.dumps(list(receipt.values())[-60:]),document))
                 return self.send_json(200, {"ok": True, "data": get_data()})
             except (ValueError, UnicodeError):
                 return self.send_json(400, {"error": "Invalid document review reference."})
