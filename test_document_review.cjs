@@ -33,6 +33,35 @@ assert.equal(extract(pages('Medication: Discontinued FictionalMed')).suggestions
 assert.equal(extract(pages('Medication: FictionalMed 25 mg')).suggestions[0].fields.dose,undefined);
 assert.equal(extract(pages('Next appointment scheduled: 2027-02-30')).suggestions.length,0);
 assert.equal(extract(pages('Next appointment scheduled: 2027-02-12 cancelled')).suggestions.length,0);
+const header='Example Veterinary Hospital\nFern’s Exam Summary for 06/26/2024\nWeight: 58 lbs (26.31 kg)';
+const realistic=extract(pages(header));
+assert.equal(realistic.patient.value,'Fern');
+const headerFields=Object.fromEntries(realistic.suggestions.map(x=>[x.kind,x.fields]));
+assert.equal(headerFields.vet.name.value,'Example Veterinary Hospital');
+assert.deepEqual(headerFields.weight.date,{value:'2024-06-26',source:{page:1,text:'Fern’s Exam Summary for 06/26/2024'}});
+assert.equal(headerFields.weight.weight.value,58);
+assert.equal(headerFields.weight.weightUnit.value,'lb');
+assert.equal(extract(pages('Weight: 58 lbs (28 kg)')).suggestions.length,0);
+const narrative=extract(pages('April 21, 2026\nPet’s Name: Fern\nHis weight today was 59 pounds, which shows change.\nWe successfully administered SampleMed injection today, giving him 1.7 mls.'));
+assert.equal(narrative.patient.value,'Fern');
+assert.deepEqual(narrative.suggestions.map(x=>x.kind),['weight']);
+assert.equal(narrative.suggestions[0].fields.date.value,'2026-04-21');
+assert.equal(extract(pages('April 21, 2026\nDecember 4, 2026\nHis weight today was 59 pounds.')).suggestions[0].fields.date,undefined);
+assert.equal(extract(pages('April 21, 2026\nWeight: 59 lb')).suggestions[0].fields.date,undefined);
+assert.equal(extract(pages('Medication: SampleMed\nWe successfully administered the injection today.')).suggestions.length,0);
+assert.equal(extract(pages('Medication: FictionalMed\nPrescription expires: 2026-04-21'),{today:'2026-12-20'}).suggestions.length,0);
+const monthly=extract(pages("Pet's Name: Fern\nMedication: FictionalMed\nInstructions: Give 1 tablet monthly for life."));
+assert.equal(monthly.patient.value,'Fern');
+assert.equal(monthly.suggestions[0].fields.freq.value,'monthly');
+const rotatedLabel=extract(pages("= J Pet's Name: Fern\nWeight: 83.5 Ibs (37.87 kg)\nMedication: FictionalMed 51-100lb\nExpires: 06/05/25\nInstructions: Give 1 tablet monthly for life.\nDate: 02/17/2025"),{today:'2026-12-20'});
+assert.equal(rotatedLabel.patient.value,'Fern');
+assert.deepEqual(rotatedLabel.suggestions.map(x=>x.kind),['weight']);
+assert.equal(rotatedLabel.suggestions[0].fields.weight.value,83.5);
+assert.equal(rotatedLabel.suggestions[0].fields.weightUnit.value,'lb');
+assert.equal(rotatedLabel.suggestions[0].fields.date,undefined);
+assert.equal(extract(pages('Weight: 83.5 Ibs')).suggestions.length,0);
+assert.equal(extract(pages('Weight: 83.5 Ibs (15 kg)')).suggestions.length,0);
+
 console.log('Document extraction: evidence, ambiguity, units, doses, and scheduled vs follow-up passed');
 
 function pdf() {

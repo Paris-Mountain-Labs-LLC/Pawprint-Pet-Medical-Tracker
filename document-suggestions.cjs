@@ -1,7 +1,7 @@
 'use strict';
 
 // Evidence-first parser for clearly labeled English vet documents. No inference or writes.
-function extract(pages) {
+function extract(pages, { today = new Date().toLocaleDateString('sv-SE') } = {}) {
   const suggestions = [], warnings = [], lines = [];
   for (const item of Array.isArray(pages) ? pages.slice(0,6) : []) {
     if (!Number.isInteger(item.page) || item.page<1 || typeof item.text!=='string') continue;
@@ -22,9 +22,13 @@ function extract(pages) {
     if(unique.size>1)issues.push('More than one '+label+' was found. Check the document.');
     else if(unique.size===1)fields[key]=field(...candidates[0]);
   };
+  const top=lines.filter(line=>line.page===1&&line.index<10);
   const clinic=[];
   const vet={};
-  single('name',matches(/^(?:clinic(?: name)?|vet clinic|veterinary clinic|animal hospital)\s*:\s*(.{1,160})$/i),vet,clinic,'clinic');
+  const labeledClinics=matches(/^(?:clinic(?: name)?|vet clinic|veterinary clinic|animal hospital)\s*:\s*(.{1,160})$/i);
+  const clinicHeaders=matches(/^([\p{L}][\p{L}\p{M}\d &'’.()-]{1,120}(?:Veterinary|Vet|Animal|Pet) (?:Hospital|Clinic|Center|Centre|Care))$/iu,top)
+    .filter(([s])=>!/^\s*(?:to|from|near|call|contact|visit|return|at|referred)\b/i.test(s));
+  single('name',labeledClinics.length?labeledClinics:clinicHeaders,vet,clinic,'clinic');
   if (vet.name) {
     const page=lines.filter(l=>l.page===vet.name.source.page);
     for (const [key,rx] of Object.entries({
@@ -36,7 +40,9 @@ function extract(pages) {
     add('vet',vet,clinic);
   } else warnings.push(...clinic);
   const patient={};
-  single('name',matches(/^(?:patient(?: name)?|pet(?: name)?)\s*:\s*(.{1,100})$/i),patient,warnings,'patient');
+  const examSummaries=matches(/^([\p{L}][\p{L}\p{M} .’'\-]{0,80})[’']s (?:Health )?Exam Summary for (?:\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})$/iu,top);
+  const names=matches(/^(?:[=|]\s*(?:J\s+)?)?(?:patient(?: name)?|pet(?:[’']s)?(?: name)?)\s*:\s*(.{1,100})$/i);
+  single('name',[...names,...examSummaries],patient,warnings,'patient');
   if(!patient.name&&warnings.some(w=>w.includes('one patient')))return {
     version:1,status:'ready',suggestions:[],warnings:['More than one patient is named. Upload a document for one pet to review suggestions.']
   };
@@ -46,29 +52,60 @@ function extract(pages) {
       const us=text.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
       if(us)hit=[us[0],us[3],us[1].padStart(2,'0'),us[2].padStart(2,'0')];
     }
+    if(!hit) {
+      const months='January February March April May June July August September October November December'.toLowerCase().split(' ');
+      const written=text.trim().match(/^([a-z]+)\s+(\d{1,2}),\s*(\d{4})$/i);
+      const index=written ? months.indexOf(written[1].toLowerCase()) : -1;
+      if(index>=0)hit=[written[0],written[3],String(index+1).padStart(2,'0'),written[2].padStart(2,'0')];
+    }
     if(!hit)return '';
     const value=hit.slice(1).join('-'), stamp=new Date(value+'T00:00:00Z');
     return !Number.isNaN(+stamp)&&stamp.toISOString().slice(0,10)===value?value:'';
   };
   const weight=[];
-  const rawWeights=matches(/^(?:current |body )?weight\s*:\s*(.+)$/i);
+  const labeledWeights=matches(/^(?:current |body )?weight\s*:\s*(.+)$/i);
+  const narrativeWeights=matches(/^(?:(?:his|her|their|the patient's|the pet's) )?weight today (?:is|was)\s+(\d{1,4}(?:\.\d{1,3})?\s*(?:kg|kgs|kilograms?|lbs?|pounds?))\b/i);
+  const rawWeights=[...labeledWeights,...narrativeWeights], imperial=0.45359237;
+  const unit=s=>/^k/i.test(s)?'kg':'lb';
+  const toKg=(v,u)=>u==='kg'?v:v*imperial;
   for(const [s,line] of rawWeights) {
-    const m=s.match(/^(\d{1,4}(?:\.\d{1,3})?)\s*(kg|kgs|kilograms?|lb|lbs|pounds?)\.?$/i);
-    if(m&&Number(m[1])>0)weight.push([Number(m[1]),/^k/i.test(m[2])?'kg':'lb',line]);
+    const ocrPounds=/\bIbs?\b/.test(s);
+    const raw=s.replace(/\bIbs?\b/g,'lbs');
+    const m=raw.match(/^(\d{1,4}(?:\.\d{1,3})?)\s*(kg|kgs|kilograms?|lb|lbs|pounds?)(?:\s*\(\s*(\d{1,4}(?:\.\d{1,3})?)\s*(kg|kgs|kilograms?|lb|lbs|pounds?)\s*\))?\.?$/i);
+    if(m&&Number(m[1])>0&&(!ocrPounds||m[3])) {
+      if(m[3]&&(unit(m[2])===unit(m[4])||Math.abs(toKg(+m[1],unit(m[2]))-toKg(+m[3],unit(m[4])))>0.035))continue;
+      weight.push([Number(m[1]),unit(m[2]),line]);
+    }
   }
-  if(weight.length&&new Set(weight.map(([v,u])=>v+u)).size===1&&weight.length===rawWeights.length) {
+  if(weight.length&&weight.every(([v,u])=>Math.abs(toKg(v,u)-toKg(weight[0][0],weight[0][1]))<=0.035)&&weight.length===rawWeights.length) {
     const [value,u,l]=weight[0], f={weight:field(value,l),weightUnit:field(u,l)}, issues=[];
     const dates=matches(/^(?:visit date|date of (?:visit|service)|weigh(?:t|ing) date)\s*:\s*(.+)$/i,lines.filter(x=>x.page===l.page))
       .map(([v,source])=>[date(v),source]).filter(([v])=>v);
+    if(l.page===1) {
+      dates.push(...examSummaries.map(([,source])=>[date(source.text),source]).filter(([v])=>v));
+      if(!dates.length&&narrativeWeights.some(([,source])=>source===l)) {
+        const standalone=matches(/^([a-z]+\s+\d{1,2},\s*\d{4})$/i,top)
+          .map(([v,source])=>[date(v),source]).filter(([v])=>v);
+        dates.push(...standalone);
+      }
+    }
     single('date',dates,f,issues,'measurement date');
     if(!f.date)issues.push('Confirm the measurement date.');
     add('weight',f,issues);
   } else if(rawWeights.length)warnings.push('The current weight or unit is unclear. No weight was filled in.');
   const meds=matches(/^(?:prescribed medication|medication|prescription|drug)\s*:\s*([\p{L}\d][^;]{0,120})$/iu);
   for(const [v,l] of meds.slice(0,10)) {
-    if(/^(?:none|n\/a|not applicable|see below)$/i.test(v)||/\b(?:discontinued|stop|stopped|declined|discussed|historical|previous)\b/i.test(v))continue;
+    if(/^(?:none|n\/a|not applicable|see below)$/i.test(v)||
+      /\b(?:discontinued|stop|stopped|declined|discussed|historical|previous|administered|invoiced|expired|completed)\b/i.test(v))continue;
     const nearby=lines.filter(x=>x.page===l.page&&x.index>l.index&&x.index<=l.index+4&&
       !meds.some(([,m])=>m.page===l.page&&m.index>l.index&&m.index<=x.index));
+    const expired=matches(/^(?:prescription status|medication status)\s*:\s*((?:expired|completed|discontinued|historical|administered)[\w .-]*)$/i,nearby).length||
+      matches(/^(?:prescription expir(?:es|y|ation date)|expires)\s*:\s*(.+)$/i,nearby).some(([value])=>{
+        const normalized=value.replace(/^(\d{1,2}\/\d{1,2}\/)(\d{2})$/,(_,prefix,year)=>prefix+'20'+year);
+        const when=date(normalized);return when&&when<today;
+      });
+    const given=nearby.some(({text})=>/^(?:(?:directions|instructions|note|treatment)\s*:\s*)?(?:we (?:successfully )?)?(?:already )?(?:administered|gave|injected)\b/i.test(text));
+    if(expired||given){warnings.push('An expired or historical prescription was not suggested as an active medication.');continue;}
     const f={name:field(v,l)}, issues=[];
     single('dose',matches(/^dose\s*:\s*(.{1,150})$/i,nearby),f,issues,'dose');
     single('freq',matches(/^(?:frequency|schedule)\s*:\s*(.{1,150})$/i,nearby),f,issues,'frequency');
@@ -76,7 +113,7 @@ function extract(pages) {
     if(direction.length===1) {
       const [words,dl]=direction[0];
       const dose=words.match(/^Give\s+(\d+(?:\.\d+)?\s+(?:tablet|capsule|mL|mg)s?)\b/i);
-      const freq=words.match(/\b(every\s+\d+\s+(?:hours?|days?)|(?:once|twice)\s+daily)\b/i);
+      const freq=words.match(/\b(every\s+\d+\s+(?:hours?|days?|weeks?|months?)|(?:once|twice)\s+daily|monthly)\b/i);
       if(dose&&!f.dose&&!issues.some(v=>v.includes('dose')))f.dose=field(dose[1],dl);
       if(freq&&!f.freq&&!issues.some(v=>v.includes('frequency')))f.freq=field(freq[1],dl);
     }
@@ -105,6 +142,6 @@ function extract(pages) {
     if(when)f.due=field(when,l);
     add('reminder',f,f.due?[]:['Choose a reminder date. This is not a booked appointment.']);
   }
-  return {version:1,status:lines.length?'ready':'no_text',suggestions:suggestions.slice(0,20),warnings,patient:patient.name};
+  return {version:1,status:lines.length?'ready':'no_text',suggestions:suggestions.slice(0,20),warnings:[...new Set(warnings)],patient:patient.name};
 }
 module.exports={extract};
