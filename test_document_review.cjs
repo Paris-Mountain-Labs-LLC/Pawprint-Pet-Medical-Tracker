@@ -78,16 +78,22 @@ app.serve_forever()
     const origin='http://127.0.0.1:'+port;
     browser=await chromium.launch({channel:'chrome',headless:true});
     const context=await browser.newContext({ viewport:{width:430,height:860},hasTouch:true });
-    let writes=[];
+    let writes=[], unverifiedWeight=false;
     const errors=[];
     const page=await context.newPage();
     page.setDefaultTimeout(10000);
     page.on('pageerror',error=>errors.push(String(error)));
-    await page.route('**/*',route=>{
+    await page.route('**/*',async route=>{
       const url=new URL(route.request().url());
       if(url.origin!==origin)return route.abort();
       if(route.request().method()==='POST')writes.push(url.pathname);
-      return route.continue({headers:{...route.request().headers(),authorization:auth}});
+      const headers={...route.request().headers(),authorization:auth};
+      if(unverifiedWeight&&url.pathname==='/api/weights'&&route.request().method()==='POST') {
+        const response=await route.fetch({headers,maxRetries:0});
+        assert.ok(response.ok());
+        return route.abort();
+      }
+      return route.continue({headers});
     });
     const button=name=>page.getByRole('button',{name,exact:true});
     const headers={authorization:auth};
@@ -103,10 +109,19 @@ app.serve_forever()
     await page.locator('dialog[open] input[name="name"]').fill('Fictional visit');
     await button('Upload').click();
     await page.getByRole('heading',{name:'Review document details'}).waitFor();
-    const confirm=button('Confirm and save weight');
+    const confirm=button('Save selected');
     await confirm.waitFor();
+    const choose=text=>page.getByRole('checkbox',{name:text});
+    assert.equal(await confirm.isDisabled(),true);
+    const choices=await page.getByRole('checkbox',{name:/^Keep /}).all();
+    assert.equal(choices.length,5);
+    for(const choice of choices)assert.equal(await choice.isChecked(),false);
+    await choose(/^Keep weight/).check();
+    assert.equal(await confirm.isDisabled(),false);
     assert.equal(await page.getByLabel('Unit (required)').inputValue(),'kg');
     await page.getByText('Page 1: Weight: 22.4 kg').first().waitFor();
+    await choose(/^Keep weight/).uncheck();
+    assert.equal(await confirm.isDisabled(),true);
     assert.equal(shape(await snapshot()),shape(start));
     await button('Done').click();
     let saved=await snapshot();
@@ -116,8 +131,9 @@ app.serve_forever()
     const denied=await page.request.post(origin+'/api/documents/recognize',{headers,data:{documentId:docid,petId:'maple'}});
     assert.equal(denied.status(),404);
     await button('Review details').click();
+    await choose(/^Keep weight/).check();
     await confirm.click();
-    await page.getByRole('status').filter({hasText:'Saved.'}).waitFor();
+    await page.getByRole('status').filter({hasText:/^Saved and verified\.$/}).waitFor();
     saved=await snapshot();
     assert.equal(saved.weight.fern.length,1);
     assert.equal(saved.weight.fern[0].v,49.38);
@@ -128,15 +144,33 @@ app.serve_forever()
     assert.deepEqual(saved.reminders,start.reminders);
     await button('Done').click();
     await button('Review details').click();
+    await choose(/^Keep weight/).check();
     await confirm.click();
     await page.getByRole('alert').filter({hasText:'A similar entry already exists'}).waitFor();
     assert.equal(writes.filter(p=>p==='/api/weights').length,1);
     assert.equal((await snapshot()).weight.fern.length,1);
     await button('Done').click();
+    await button('Review details').click();
+    await choose(/^Keep vet contact/).check();
+    await choose(/^Keep weight/).check();
+    await choose(/^Keep medication/).check();
+    await page.getByLabel('Weight (required)',{exact:true}).fill('21');
+    unverifiedWeight=true;
+    await confirm.click();
+    await page.getByRole('status').filter({hasText:'Verified 1 saved. Stopped at an unverified save'}).waitFor();
+    assert.equal(await confirm.isDisabled(),true);
+    saved=await snapshot();
+    assert.equal(saved.documents.fern.length,1);
+    assert.equal(saved.vets.length,start.vets.length+1);
+    assert.equal(saved.weight.fern.length,2);
+    assert.equal(writes.filter(p=>p==='/api/weights').length,2);
+    assert.deepEqual(saved.meds,start.meds);
+    assert.equal(writes.filter(p=>p==='/api/medications').length,0);
+    await button('Done').click();
     assert.deepEqual(errors,[]);
-    console.log('Browser: upload -> suggested fields -> skip -> reopen -> confirm one -> reject duplicate passed');
+    console.log('Browser: unchecked defaults, original retained, selected-only save, duplicates and interrupted batch passed');
   } finally {
-    await browser?.close(); child.kill(); await once(child,'exit').catch(()=>{}); rmSync(data,{recursive:true,force:true});
+    await browser?.close(); if(child.exitCode===null && child.signalCode===null){const stopped=once(child,'exit');child.kill();await stopped.catch(()=>{});} rmSync(data,{recursive:true,force:true});
   }
 }
 if (process.argv.includes('--browser'))browserTest().catch(e=>{console.error(e);process.exitCode=1});

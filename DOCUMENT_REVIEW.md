@@ -2,7 +2,7 @@
 
 When you add a document using Documents, attach a new file while saving a visit record, or upload in setup, Pawprint keeps the original and opens **Review document details**. You can close the review without changing any pet records. Use **Review details** on a saved document to reopen it.
 
-Start with clean, printed English visit summaries, PDFs, JPEGs, and PNGs. Each filled field shows its original line and page. The editor handles vet contact, measured weight, booked appointment, follow-up reminder, and medication suggestions. Each suggestion is optional; review it for the selected pet and use the individual **Confirm and save** button. A clinic suggestion adds a contact without replacing the primary vet. A follow-up does not book a visit. A medication suggestion neither prescribes doses nor schedules them. If the printed date, dosage or unit is missing or unclear, verify it against the original instead of guessing. Handwriting, arbitrary forms and degraded scans often need manual entry.
+Start with clean, printed English visit summaries, PDFs, JPEGs, and PNGs. Each filled field shows its original line and page. The editor handles vet contact, measured weight, booked appointment, follow-up reminder, and medication suggestions. All suggestions start unchecked. Check only the ones you want to keep, verify or edit their details, and choose **Save selected**. The original stays in Documents regardless of selection. If a save can’t be verified, Pawprint stops and reports which entries were verified; it does not retry or submit the rest. A clinic suggestion adds a contact without replacing the primary vet. A follow-up does not book a visit. A medication suggestion neither prescribes doses nor schedules them. If the printed date, dosage or unit is missing or unclear, verify it against the original instead of guessing. Handwriting, arbitrary forms and degraded scans often need manual entry.
 
 ## Local-only architecture
 
@@ -27,4 +27,4 @@ Do not apply suggestions on upload, or let scanner text trigger actions. Keep th
 ## Tests
 
 - `node test_document_review.cjs`: parser evidence, dates, units, ambiguity, booked vs. recommended.
-- With Playwright and Chrome installed: `node test_document_review.cjs --browser`: disposable authenticated local server, preview/skip/confirm/duplicate through the UI.
+- With Playwright and Chrome installed: `node test_document_review.cjs --browser`: disposable authenticated local server, preview/skip/select/confirm/duplicate and an interrupted save through the UI.

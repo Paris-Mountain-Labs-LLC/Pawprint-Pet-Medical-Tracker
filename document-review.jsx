@@ -20,58 +20,63 @@
     if(kind==='reminder')return (d.reminders||[]).some(v=>v.petId===pet.id&&v.due===f.due&&norm(v.title)===norm(f.title));
     return false;
   }
-  function Draft({draft,pet,patient,document,onSaved,signal,onBusy}) {
-    const [label,endpoint,fields]=specs[draft.kind], prefix=useId();
-    const [saved,setSaved]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-    const lock=useRef(false), issued=useRef(false);
+  function rows(d,pet,kind) {
+    if(kind==='vet')return d.vets||[];
+    if(kind==='medication')return d.meds?.[pet.id]||d.medications?.[pet.id]||[];
+    if(kind==='weight')return d.weight?.[pet.id]||[];
+    if(kind==='appointment')return (d.visits||[]).filter(v=>v.petId===pet.id);
+    if(kind==='reminder')return (d.reminders||[]).filter(v=>v.petId===pet.id);
+    return [];
+  }
+  function verifiedNew(before,after,pet,kind,values) {
+    const old=new Set(rows(before,pet,kind).map(r=>r.id));
+    const newRows=rows(after,pet,kind).filter(r=>r.id!=null&&!old.has(r.id));
+    const match=(r,keys)=>keys.every(k=>norm(r[k])===norm(values[k]));
+    const matches=newRows.filter(r=>{
+      if(kind==='vet')return match(r,['name','phone','contact','email','address']);
+      if(kind==='medication')return match(r,['name','dose','freq']);
+      if(kind==='appointment')return r.upcoming&&match(r,['title','date','time','place']);
+      if(kind==='reminder')return match(r,['title','due','detail']);
+      if(kind==='weight') {
+        const adjusted=Number(values.weight)*(values.weightUnit===pet.weightUnit?1:(values.weightUnit==='lb'?0.45359237:1/0.45359237));
+        return values.date===r.date&&Math.abs(Number(r.v)-adjusted)<0.011;
+      }
+      return false;
+    });
+    return matches.length===1;
+  }
+  const fieldName=(index,field)=>'draft-'+index+'-'+field;
+  function Draft({draft,index,pet,patient,selected,status,busy,onSelect}) {
+    const [label,,fields]=specs[draft.kind], prefix=useId();
     const wrongPet=patient && norm(patient.value)!==norm(pet.name);
-    async function save(e){
-      e.preventDefault();
-      if(lock.current||issued.current||saved)return;
-      const data=Object.fromEntries(new FormData(e.currentTarget));
-      const payload=Object.fromEntries(fields.map(([name])=>[name,String(data[name]||'').trim()]));
-      if(fields.some(([key,,,required])=>required&&!payload[key])) {setError('Fill in the required fields.');return;}
-      lock.current=true;onBusy(1);setBusy(true);setError('');
-      try{
-        const store=window.PawprintData, latest=await store.load();
-        const target=latest.pets.find(p=>p.id===pet.id);
-        if(!target||!latest.documents?.[pet.id]?.some(d=>d.id===document.id))throw Error('The source document or pet is no longer available.');
-        if(wrongPet&&!data.confirmPet)throw Error('Check that this document belongs to the selected pet.');
-        if((draft.kind==='reminder'&&payload.due<latest.today)||(draft.kind==='appointment'&&payload.date<latest.today))
-          throw Error('Choose today or a future date.');
-        if(draft.kind==='weight'&&payload.date>latest.today)throw Error('The measurement date cannot be in the future.');
-        if(duplicate(latest,target,draft.kind,payload))throw Error('A similar entry already exists. Review the existing record rather than adding it again.');
-        if(signal.aborted)return;
-        issued.current=true;
-        const next=await store.save({kind:endpoint,id:null,fields:{...payload,petId:pet.id,
-          ...(draft.kind==='appointment'?{kind:'Follow-up'}:{}),
-          ...(draft.kind==='reminder'?{kind:'visit',repeat:'once'}:{}),
-          ...(draft.kind==='vet'?{role:'Primary care',assignedPets:[]}:{}),
-        },files:{}});
-        onSaved(next);setSaved(true);
-      }catch(err){setError(issued.current?'Could not verify the save. Close and check the records before trying again.':err.message||'Could not check the existing records.');}
-      finally{lock.current=false;setBusy(false);onBusy(-1);}
-    }
-    return <form className="scan-draft form-options" onSubmit={save} aria-labelledby={prefix} aria-busy={busy}>
+    const summary=(draft.fields.name||draft.fields.weight||draft.fields.detail||draft.fields.date)?.value;
+    const isSaved=status?.state==='saved', uncertain=status?.state==='uncertain';
+    return <section className="scan-draft form-options" aria-labelledby={prefix}>
       <h4 id={prefix}>{label}</h4>
-      {saved?<p role="status">Saved.</p>:<>
-      {draft.issues.map(issue=><p key={issue} className="muted">{issue}</p>)}
-      {fields.map(([key,label,type='text',required])=>{
-        const f=draft.fields[key], id=prefix+'-'+key;
-        return <div key={key} className="field"><label htmlFor={id}>{label}{required?' (required)':''}</label>
-          {type==='unit'?<select className="input" id={id} name={key} defaultValue={f?.value??''} required={required} disabled={busy}><option value="">Choose unit</option><option>lb</option><option>kg</option></select>:
-          <input className="input" id={id} name={key} type={type} defaultValue={f?.value??''} required={required} maxLength={250}
-            min={type==='number'?'0.01':undefined} max={type==='number'?'9999':undefined} step={type==='number'?'0.001':undefined} disabled={busy}
-            aria-describedby={f?id+'-source':undefined}/>}
-          {f&&<small id={id+'-source'} className="muted">Page {f.source.page}: {f.source.text}</small>}
-        </div>;
-      })}
-      {draft.kind==='vet'&&<p className="muted">This adds a contact. It won’t replace the pet’s primary vet.</p>}
-      {draft.kind==='medication'&&<p className="muted">Verify the label against the original. This won’t schedule doses or change an existing medication.</p>}
-      {wrongPet&&<label><input name="confirmPet" type="checkbox" required/> I checked that this document belongs to {pet.name}.</label>}
-      {error&&<p role="alert">{error}</p>}
-      <button className="btn primary sm" type="submit" disabled={busy||issued.current}>{busy?'Saving…':'Confirm and save '+label.toLowerCase()}</button></>}
-    </form>;
+      {!isSaved&&!uncertain&&<label className="scan-choice">
+        <input type="checkbox" checked={selected} onChange={e=>onSelect(index,e.target.checked)} disabled={busy}/>
+        Keep {label.toLowerCase()}{summary!=null?' · '+String(summary)+(draft.kind==='weight'?' '+draft.fields.weightUnit.value:''):''}
+      </label>}
+      {isSaved?<p role="status">Saved and verified.</p>:<fieldset hidden={!selected||uncertain} disabled={!selected||busy||uncertain} className="scan-fields">
+        <legend className="visually-hidden">Review {label.toLowerCase()}</legend>
+        {draft.issues.map(issue=><p key={issue} className="muted">{issue}</p>)}
+        {fields.map(([key,label,type='text',required])=>{
+          const f=draft.fields[key], id=prefix+'-'+key, name=fieldName(index,key);
+          return <div key={key} className="field"><label htmlFor={id}>{label}{required?' (required)':''}</label>
+            {type==='unit'?<select className="input" id={id} name={name} defaultValue={f?.value??''} required={required}
+              aria-describedby={f?id+'-source':undefined}><option value="">Choose unit</option><option>lb</option><option>kg</option></select>:
+            <input className="input" id={id} name={name} type={type} defaultValue={f?.value??''} required={required} maxLength={250}
+              min={type==='number'?'0.01':undefined} max={type==='number'?'9999':undefined} step={type==='number'?'0.001':undefined}
+              aria-describedby={f?id+'-source':undefined}/>}
+            {f&&<small id={id+'-source'} className="muted">Page {f.source.page}: {f.source.text}</small>}
+          </div>;
+        })}
+        {draft.kind==='vet'&&<p className="muted">This adds a contact. It won’t replace the pet’s primary vet.</p>}
+        {draft.kind==='medication'&&<p className="muted">Verify the label against the original. This won’t schedule doses or change an existing medication.</p>}
+        {wrongPet&&<label><input name={fieldName(index,'confirmPet')} type="checkbox" required/> I checked that this document belongs to {pet.name}.</label>}
+      </fieldset>}
+      {status?.message&&<p role="alert">{status.message}</p>}
+    </section>;
   }
   async function read(doc,pet,file,signal) {
     const store=window.PawprintData;
@@ -86,13 +91,69 @@
     return store.recognizeDocument({documentId:doc.id,petId:pet.id});
   }
   window.PawprintDocumentReview=function Review({doc,pet,file,onClose,onSaved}) {
-    const ref=useRef(null), heading=useRef(null), busyRef=useRef(0), closeRef=useRef(onClose);
+    const ref=useRef(null), heading=useRef(null), summaryRef=useRef(null), busyRef=useRef(false), closeRef=useRef(onClose);
     closeRef.current=onClose;
-    const [result,setResult]=useState(null),[busy,setBusy]=useState(0);
+    const [result,setResult]=useState(null),[busy,setBusy]=useState(false);
+    const [selected,setSelected]=useState({}),[statuses,setStatuses]=useState({});
+    const [summary,setSummary]=useState(''),[blocked,setBlocked]=useState(false);
     const [controller]=useState(()=>new AbortController());
     const id=useId();
     function close(){if(!busyRef.current)closeRef.current();}
-    function updateBusy(inc){busyRef.current+=inc;setBusy(busyRef.current);}
+    function choose(index,value){setSelected(current=>({...current,[index]:value}));}
+    const selectedIndexes=(result?.suggestions||[]).map((_,i)=>i).filter(i=>selected[i]&&statuses[i]?.state!=='saved');
+    async function saveSelected(e) {
+      e.preventDefault();
+      if(busyRef.current||blocked||!selectedIndexes.length)return;
+      const form=new FormData(e.currentTarget);
+      const setStatus=(i,state,message)=>setStatuses(current=>({...current,[i]:{state,message}}));
+      let saved=0, skipped=0, halted=false;
+      busyRef.current=true;setBusy(true);setSummary('');
+      try {
+        for(const index of selectedIndexes) {
+          if(controller.signal.aborted)break;
+          const draft=result.suggestions[index], [,,fields]=specs[draft.kind], endpoint=specs[draft.kind][1];
+          const values=Object.fromEntries(fields.map(([key])=>[key,String(form.get(fieldName(index,key))||'').trim()]));
+          let sent=false;
+          try {
+            if(fields.some(([key,,,required])=>required&&!values[key]))throw Error('Fill in the required fields.');
+            const store=window.PawprintData, before=await store.load();
+            const target=before.pets.find(p=>p.id===pet.id);
+            if(!target||!before.documents?.[pet.id]?.some(d=>d.id===doc.id&&d.filePath))throw Error('The source document or pet is no longer available.');
+            if(result.patient&&norm(result.patient.value)!==norm(target.name)&&!form.get(fieldName(index,'confirmPet')))
+              throw Error('Check that the document belongs to the selected pet.');
+            if((draft.kind==='reminder'&&values.due<before.today)||(draft.kind==='appointment'&&values.date<before.today))
+              throw Error('Choose today or a future date.');
+            if(draft.kind==='weight'&&values.date>before.today)throw Error('The measurement date cannot be in the future.');
+            if(duplicate(before,target,draft.kind,values))throw Error('A similar entry already exists. Review the existing record instead.');
+            if(controller.signal.aborted)break;
+            sent=true;
+            await store.save({kind:endpoint,id:null,fields:{...values,petId:target.id,
+              ...(draft.kind==='appointment'?{kind:'Follow-up'}:{}),
+              ...(draft.kind==='reminder'?{kind:'visit',repeat:'once'}:{}),
+              ...(draft.kind==='vet'?{role:'Primary care',assignedPets:[]}:{}),
+            },files:{}});
+            const after=await store.load();
+            if(!verifiedNew(before,after,target,draft.kind,values))throw Error('Save did not match readback.');
+            onSaved(after);
+            setStatus(index,'saved');choose(index,false);saved++;
+          }catch(err) {
+            if(sent) {
+              setStatus(index,'uncertain','Could not verify this save. Check the records before trying again.');
+              halted=true;setBlocked(true);break;
+            }
+            setStatus(index,'skipped',err.message||'Could not check existing records. Nothing was sent for this entry.');
+            skipped++;
+          }
+        }
+      }finally {
+        busyRef.current=false;setBusy(false);
+        if(!controller.signal.aborted) {
+          setSummary(halted?('Verified '+saved+' saved. Stopped at an unverified save; remaining entries were not sent.'):
+            (saved+' saved and verified'+(skipped?'; '+skipped+' not saved. Review the messages below.':'.')));
+          requestAnimationFrame(()=>summaryRef.current?.focus());
+        }
+      }
+    }
     useEffect(()=>{
       const active=document.activeElement, dialog=ref.current;
       dialog.showModal();heading.current?.focus();
@@ -113,17 +174,23 @@
     return <dialog ref={ref} className="form-dialog" aria-labelledby={id} onCancel={e=>{e.preventDefault();close()}}>
       <section className="modal">
         <div className="modal-h"><h3 id={id} ref={heading} tabIndex={-1}>Review document details</h3>
-          <button type="button" className="btn ghost sm" disabled={busy>0} onClick={close}>Done</button></div>
+          <button type="button" className="btn ghost sm" disabled={busy} onClick={close}>Done</button></div>
         <div className="scan-review">
           <p><b>{doc.name}</b> · {pet.name}</p>
-          <p className="muted">The document is saved. No records change until you confirm a suggestion.</p>
+          <p className="muted">The original is saved in Documents. Choose which details to keep, review them, then save only those selected.</p>
           {!result?<p role="status">Reading the document locally…</p>:<>
             {noRead[result.status]?<p role="status">{noRead[result.status]}</p>:
               !result.suggestions.length&&<p role="status">No clear vet, weight, appointment, medication, or follow-up details were found.</p>}
             {result.partial&&<p className="muted">Only part of the document was readable or within the scan limit. Check the original.</p>}
             {result.patient&&<p>Patient on page {result.patient.source.page}: <b>{result.patient.value}</b></p>}
             {result.warnings?.map(w=><p key={w} className="muted">{w}</p>)}
-            {result.suggestions.map((draft,i)=><Draft key={i} draft={draft} pet={pet} patient={result.patient} document={doc} onSaved={onSaved} signal={controller.signal} onBusy={updateBusy}/>)}
+            {!!result.suggestions.length&&<form onSubmit={saveSelected} aria-busy={busy}>
+              <p ref={summaryRef} tabIndex={-1} role="status" aria-live="polite">{summary}</p>
+              {result.suggestions.map((draft,i)=><Draft key={i} draft={draft} index={i} pet={pet} patient={result.patient}
+                selected={!!selected[i]} status={statuses[i]} busy={busy||blocked} onSelect={choose}/>)}
+              <p role="status">{selectedIndexes.length} selected</p>
+              <button className="btn primary" type="submit" disabled={busy||blocked||!selectedIndexes.length}>{busy?'Saving…':'Save selected'}</button>
+            </form>}
           </>}
         </div>
       </section>
