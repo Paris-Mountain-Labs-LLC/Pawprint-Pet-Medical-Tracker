@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 
-VERSION = "v0.2.1"
+VERSION = "v0.2.2"
 RELEASES_URL = "https://api.github.com/repos/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases?per_page=100"
 
 

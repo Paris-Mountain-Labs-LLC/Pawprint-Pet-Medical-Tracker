@@ -28,12 +28,15 @@ def _scan_image(tesseract, source, work, deadline, deskew=True):
     # enough text. A failed orientation pass is not a failed import.
     from PIL import Image, ImageOps
     target = Path(work) / "ocr-page.png"
-    with Image.open(source) as original:
-        if original.width * original.height > 40_000_000:
-            raise ValueError("Image is too large for local OCR")
-        image = ImageOps.exif_transpose(original).convert("RGB")
-        image.thumbnail((2800, 2800), Image.Resampling.LANCZOS)
-        image.save(target)
+    try:
+        with Image.open(source, formats=["PNG", "JPEG", "WEBP"]) as original:
+            if original.width * original.height > 40_000_000:
+                raise ValueError("Image is too large for local OCR")
+            image = ImageOps.exif_transpose(original).convert("RGB")
+            image.thumbnail((2800, 2800), Image.Resampling.LANCZOS)
+            image.save(target)
+    except Image.DecompressionBombError as exc:
+        raise ValueError("Image is too large for local OCR") from exc
     if deskew and deadline - monotonic() > 5:
         try:
             orientation = _run([tesseract, str(target), "stdout", "--psm", "0"], min(4, deadline - monotonic()))

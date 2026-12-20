@@ -30,6 +30,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install local document reader for browser checks
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd
       - name: Check review and undo with a disposable household
         run: |
           npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts --no-audit --no-fund playwright@1.56.1
@@ -37,6 +39,7 @@ jobs:
           export PAW_DEMO_CAPTURE="$RUNNER_TEMP/assistant-review.png"
           python3 verify_ai_ui.py
           node test_setup_wizard.cjs
+          node test_document_review.cjs --browser
       - name: Save demo-only documentation screenshot
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

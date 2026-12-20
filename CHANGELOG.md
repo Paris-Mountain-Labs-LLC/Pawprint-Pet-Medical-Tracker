@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.2 · December 20, 2026
+
+- Upload a PDF or image right after adding a pet in setup, or from Documents any time.
+- Read documents locally and suggest clinic details, weights, booked appointments, follow-up reminders and medications. Compare the source text, select what to keep, and confirm before anything enters the chart.
+- Keep the original in Documents even when you skip all suggestions. Continue setup without typing a confirmed appointment again.
+- Existing setup checkpoints still resume. Back up your household and rebuild with the existing Compose project and volume when upgrading.
+
 ## v0.2.1 · December 19, 2026
 
 - Guide first-time setup through a pet profile, clinic, documents and a booked appointment or reminder. Pause and continue from the dashboard.
