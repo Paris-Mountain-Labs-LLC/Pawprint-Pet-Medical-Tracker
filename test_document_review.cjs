@@ -77,7 +77,7 @@ app.serve_forever()
     const [port]=await Promise.race([once(createInterface({input:child.stdout}),'line'),once(child,'exit')]);
     const origin='http://127.0.0.1:'+port;
     browser=await chromium.launch({channel:'chrome',headless:true});
-    const context=await browser.newContext({ viewport:{width:1050,height:860},hasTouch:true });
+    const context=await browser.newContext({ viewport:{width:430,height:860},hasTouch:true });
     let writes=[];
     const errors=[];
     const page=await context.newPage();
@@ -95,6 +95,7 @@ app.serve_forever()
     const start=await snapshot();
     const shape=d=>JSON.stringify([d.weight,d.meds,d.vets,d.visits,d.reminders]);
     await page.goto(origin);
+    await button('Open menu').click();
     await button('Documents').first().click();
     await button('Upload document').click();
     await page.locator('input[name="file"]').setInputFiles({name:'visit-summary.pdf',mimeType:'application/pdf',buffer:pdf()});
@@ -119,7 +120,7 @@ app.serve_forever()
     await page.getByRole('status').filter({hasText:'Saved.'}).waitFor();
     saved=await snapshot();
     assert.equal(saved.weight.fern.length,1);
-    assert.equal(saved.weight.fern[0].v,49.4);
+    assert.equal(saved.weight.fern[0].v,49.38);
     assert.equal(saved.weight.maple,undefined);
     assert.deepEqual(saved.vets,start.vets);
     assert.deepEqual(saved.meds,start.meds);

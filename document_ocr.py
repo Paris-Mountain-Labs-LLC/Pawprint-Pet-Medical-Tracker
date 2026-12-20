@@ -38,7 +38,10 @@ def recognize(path):
             return {"status": "unsupported", "pages": []}
         if sys.platform == "win32":
             try:
-                from windows_ocr import recognize as windows_recognize
+                try:
+                    from desktop.windows_ocr import recognize as windows_recognize
+                except ImportError:
+                    from windows_ocr import recognize as windows_recognize
                 mime = "application/pdf" if pdf else ("image/png" if header.startswith(b"\x89PNG") else
                        "image/jpeg" if header.startswith(b"\xff\xd8") else "image/webp")
                 windows_pages = windows_recognize(path.read_bytes(), mime)
