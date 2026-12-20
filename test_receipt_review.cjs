@@ -44,21 +44,24 @@ app=server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler)
 print(app.server_port)
 app.serve_forever()
 `],{env:{...process.env,DEMO:'0',DATA_DIR:data,PET_TRACKER_USER:'owner',PET_TRACKER_PASSWORD:'synthetic-receipt-test'},stdio:['ignore','pipe','inherit']});
-  let browser;
+  let context;
   try {
     const origin=external||'http://127.0.0.1:'+(await Promise.race([once(createInterface({input:child.stdout}),'line'),once(child,'exit')]))[0];
-    browser=await chromium.launch({channel:'chrome',headless:true});
-    const context=await browser.newContext({viewport:{width:1080,height:950}});
-    const page=await context.newPage();
-    page.setDefaultTimeout(12000);
+    let page;
     const writes=[], errors=[];
-    page.on('pageerror',error=>errors.push(String(error)));
-    await page.route('**/*',route=>{
-      const u=new URL(route.request().url());
-      if(u.origin!==origin)return route.abort();
-      if(['POST','PUT','DELETE'].includes(route.request().method()))writes.push(u.pathname);
-      return route.continue({headers:{...route.request().headers(),authorization:auth}});
-    });
+    const startBrowser=async()=>{
+      context=await chromium.launchPersistentContext(join(data,'browser-profile'),{channel:'chrome',headless:true,viewport:{width:1080,height:950}});
+      page=context.pages()[0]||await context.newPage();
+      page.setDefaultTimeout(12000);
+      page.on('pageerror',error=>errors.push(String(error)));
+      await page.route('**/*',route=>{
+        const u=new URL(route.request().url());
+        if(u.origin!==origin)return route.abort();
+        if(['POST','PUT','DELETE'].includes(route.request().method()))writes.push(u.pathname);
+        return route.continue({headers:{...route.request().headers(),authorization:auth}});
+      });
+    };
+    await startBrowser();
     const button=name=>page.getByRole('button',{name,exact:true});
     const choose=name=>page.getByRole('checkbox',{name}).check();
     const status=message=>page.getByRole('status').filter({hasText:message}).waitFor();
@@ -103,13 +106,16 @@ app.serve_forever()
     await open();
     assert.ok(await page.getByRole('checkbox',{name:/^Keep test/}).isChecked());
     assert.equal(await page.getByLabel('Reason for visit',{exact:true}).inputValue(),'First draft, not saved');
-    await page.reload();
+    await context.close(); // Shut down Chromium, not just the current page.
+    await startBrowser();
+    await page.goto(origin);
     await button('Documents').first().click();
     await open();
     assert.equal(await page.getByLabel('Reason for visit',{exact:true}).inputValue(),'First draft, not saved');
     await button('Discard changes').click();
     await page.waitForFunction(()=>document.activeElement.textContent==='Keep editing');
     await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.activeElement.textContent==='Discard changes');
     await button('Discard changes').click();
     await button('Discard draft').click();
     await status('Unsaved review changes discarded');
@@ -122,8 +128,22 @@ app.serve_forever()
     await page.setViewportSize({width:320,height:578});
     const footerSpace=await page.locator('.scan-review-actions').boundingBox();
     assert.ok(footerSpace.y>=0&&footerSpace.y+footerSpace.height<=578,'visible confirmation footer at 320 CSS px');
+    await page.evaluate(()=>{
+      document.documentElement.style.setProperty('--native-text-scale','3.117');
+      if(parseFloat(getComputedStyle(document.documentElement).fontSize)<40)document.documentElement.style.fontSize='49.872px';
+    });
+    const layout=await page.locator('.scan-review').evaluate(body=>{
+      const footer=body.nextElementSibling, heading=body.querySelector('h3');
+      const boxes=[heading,...footer.querySelectorAll('button')].map(e=>e.getBoundingClientRect().toJSON());
+      return {height:body.clientHeight,over:body.scrollWidth-body.clientWidth,boxes,font:getComputedStyle(document.documentElement).fontSize};
+    });
+    assert.ok(parseFloat(layout.font)>=49,'large-type geometry is measured with the root around 50 CSS px');
+    assert.ok(layout.height>=200,'receipt review retains a usable scroll area even at 3.117× typography');
+    assert.ok(layout.over<=1,'no sideways scrolling when reading receipt details at 320 CSS px');
+    assert.ok(layout.boxes.slice(1).every(box=>box.left>=0&&box.right<=320&&box.top>=0&&box.bottom<=578),'both actions fit and stay on screen');
     await button('Save selected').click();
     await status('2 saved and verified.');
+    await page.evaluate(()=>{document.documentElement.style.removeProperty('--native-text-scale');document.documentElement.style.removeProperty('font-size');});
     await page.setViewportSize({width:1080,height:950});
     let saved=await snapshot();
     assert.equal(saved.records.pip.length,2);
@@ -142,6 +162,7 @@ app.serve_forever()
     const denied=await page.request.put(origin+'/api/documents/'+doc.id+'/review',{headers:{authorization:auth},data:{petId:'other'}});
     assert.equal(denied.status(),404);
     await button('Done').click();
+    await page.waitForFunction(expected=>document.activeElement.dataset.documentReview===expected,String(doc.id));
     await page.reload();
     await button('Documents').first().click();
     await page.getByText('Reviewed',{exact:true}).waitFor();
@@ -177,7 +198,14 @@ app.serve_forever()
     await page.getByLabel('Frequency (required)',{exact:true}).fill('Monthly');
     await page.getByLabel('Next dose date').fill('2099-04-12');
     await page.getByLabel('Refill date').fill('2099-05-12');
-    await page.getByRole('checkbox',{name:/^I verified the ongoing/}).check();
+    const prescription=()=>page.getByRole('checkbox',{name:/^I verified the ongoing/});
+    await prescription().check();
+    await button('Done').click();
+    await open();
+    assert.equal(await page.getByLabel('Record medication as').inputValue(),'ongoing');
+    assert.equal(await page.getByLabel('Dose (required)').inputValue(),'1 tablet');
+    assert.equal(await prescription().isChecked(),false,'confirmation is always a fresh decision');
+    await prescription().check();
     await button('Save selected').click();
     await status('1 saved and verified.');
     saved=await snapshot();
@@ -227,7 +255,7 @@ app.serve_forever()
     assert.deepEqual(errors,[]);
     console.log('Receipt browser: source access, restart-safe edits, discard/Escape focus, mobile footer, blank-PDF retry/manual recovery, verified receipt/history, and duplicate guards passed');
   } finally {
-    await browser?.close();
+    await context?.close();
     if(child&&child.exitCode===null&&child.signalCode===null){const stopped=once(child,'exit');child.kill();await stopped;}
     rmSync(data,{recursive:true,force:true});
   }
