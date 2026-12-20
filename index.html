@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pawprint Pet Medical Tracker | Self-hosted pet health tracker</title><meta name="description" content="A complete, self-hosted medical record for every pet. Track treatments, prepare vet reports and turn scanned vet documents into chart entries without retyping the details."><link rel="stylesheet" href="./style.css"></head><body><header><a href="./" class="brand" aria-label="Pawprint home"><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#d85230"/><g fill="white"><circle cx="11" cy="19" r="3"/><circle cx="18" cy="13" r="3.5"/><circle cx="26" cy="13" r="3.5"/><circle cx="33" cy="19" r="3"/><path d="M13 30Q12 26 19 21Q22 18 25 21Q36 30 29 33Q22 30 16 33Q13 33 13 30"/></g></svg><span>Pawprint<small>Pet Medical Tracker</small></span></a><nav><a href="#scan">Scan vet documents</a><a href="#ai">Using AI</a><a href="#features">Features</a><a href="./privacy/">Privacy policy</a></nav></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pawprint Pet Medical Tracker | Self-hosted pet health tracker</title><meta name="description" content="A complete, self-hosted medical record for every pet. Scan vet receipts and visit summaries, check the suggested details, and build your pet’s medical history with less typing."><link rel="stylesheet" href="./style.css"></head><body><header><a href="./" class="brand" aria-label="Pawprint home"><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#d85230"/><g fill="white"><circle cx="11" cy="19" r="3"/><circle cx="18" cy="13" r="3.5"/><circle cx="26" cy="13" r="3.5"/><circle cx="33" cy="19" r="3"/><path d="M13 30Q12 26 19 21Q22 18 25 21Q36 30 29 33Q22 30 16 33Q13 33 13 30"/></g></svg><span>Pawprint<small>Pet Medical Tracker</small></span></a><nav><a href="#scan">Scan vet documents</a><a href="#ai">Using AI</a><a href="#features">Features</a><a href="./privacy/">Privacy policy</a></nav></header>
 <main>
 <section class="hero"><div><p class="tag">Self-hosted · Built with AI in mind</p>
 <h1>A complete medical record for every pet.</h1>
@@ -6,14 +6,30 @@
 <a class="cta" href="#scan">See how scan review works</a> <a class="guide" href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker#installation">Install Pawprint</a></div>
 <img src="./companions.svg" alt="A dog and cat sitting together"></section>
 <section class="split" id="scan" aria-labelledby="scan-title">
-<div><p class="tag">Quick setup · Scan vet records</p>
-<h2 id="scan-title">Set up your pet’s chart without retyping the paperwork.</h2>
-<p>After adding your pet, upload a vet summary, PDF or clear photo. Pawprint reads it locally and fills in suggested details like the clinic, weight and follow-up. Review what it found, save what you want, and enter only what’s missing.</p></div>
+<div><p class="tag">Quick setup · Scan vet receipts</p>
+<h2 id="scan-title">Build your pet’s chart from the paperwork you already have.</h2>
+<p>Upload a photo or PDF of a vet receipt, visit summary or prescription. Pawprint reads it locally and suggests details for you to check instead of retyping them.</p>
+<p><strong>In the Android preview:</strong> A receipt can start a completed visit with its date and the clinic’s contact details. Choose which tests, treatments and other line items to keep in the visit notes. Save a one-time medication to prescription history, or confirm the dose and frequency for ongoing care and choose a next-dose or refill reminder.</p>
+<p><strong>In the Docker release:</strong> Review suggested clinic details, weight, booked appointments, follow-ups and prescriptions. Add completed visits and test results separately.</p>
+<p><a href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/blob/main/DOCUMENT_REVIEW.md">See what each version can read</a>.</p></div>
 <ol class="scan-steps">
-<li><h3>Upload the original</h3><p>Add it right after naming a pet in setup, or open <strong>Documents</strong> later.</p></li>
-<li><h3>Check the suggested details</h3><p>Compare them with the source text. Edit what needs fixing and select only what you want to keep.</p></li>
-<li><h3>Save selected</h3><p>Nothing goes into the chart until you confirm. The original stays in <strong>Documents</strong>, even if you keep none of the suggestions.</p></li>
+<li><h3>Upload the original</h3><p>Add it during setup or open <strong>Documents</strong> later. The original stays with your pet’s records.</p></li>
+<li><h3>Check what Pawprint found</h3><p>Compare each suggestion with the source. Correct what needs fixing and fill in what the document doesn’t say.</p></li>
+<li><h3>Save only what you select</h3><p>No suggested changes go into the chart until you confirm. You can keep the document without adding any of the details.</p></li>
 </ol></section>
+<div class="scan-example-wrap">
+<section class="scan-example" id="scan-example" aria-labelledby="scan-example-title">
+<p class="tag">See it in Pawprint</p>
+<h2 id="scan-example-title">One receipt, from upload to saved visit.</h2>
+<p>This example uses a fictional receipt and screenshots from the Android preview. Try the same PDF in your own copy.</p>
+<div class="scan-gallery">
+<figure><a href="./demo/sample-vet-receipt.pdf" aria-label="Open the fictional sample vet receipt PDF"><img loading="lazy" src="./demo/sample-vet-receipt.png" alt="Fictional sample vet receipt with clinic details, a service date and itemized charges"></a><figcaption>Open the sample receipt (PDF).</figcaption></figure>
+<figure><a href="./demo/receipt-review.png"><img loading="lazy" src="./demo/receipt-review.png" alt="Pawprint’s Choose suggestions screen, with unchecked clinic and completed-visit suggestions and their source text"></a><figcaption>Check the suggested details and choose what to keep.</figcaption></figure>
+<figure><a href="./demo/receipt-line-items.png"><img loading="lazy" src="./demo/receipt-line-items.png" alt="A completed visit draft with a one-time medication selected for prescription history and a blood panel selected for visit notes"></a><figcaption>Choose how each line item should be saved.</figcaption></figure>
+<figure><a href="./demo/receipt-saved.png"><img loading="lazy" src="./demo/receipt-saved.png" alt="Pawprint’s Document processed screen listing what was saved from the sample receipt"></a><figcaption>See what was saved and where to find the original.</figcaption></figure>
+</div>
+</section>
+</div>
 <div class="wash"><section id="features" class="block"><p class="tag">Inside Pawprint</p><h2>What happened at the last visit?</h2>
 <p>Open a pet’s chart to see the exam, the lab work and the vet’s follow-up instructions. Filter by record type to find the reaction you remember from last summer.</p>
 <figure><a href="./records.png"><img src="./records.png" alt="Pip’s Medical records tab with an annual exam, blood panel and allergy to adhesive tape"></a><figcaption>Pip’s sample chart · Select the screenshot to enlarge</figcaption></figure>

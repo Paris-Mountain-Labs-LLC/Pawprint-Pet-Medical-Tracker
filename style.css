@@ -4,3 +4,14 @@
 .brand span{line-height:1.1}.brand small{display:block;font-size:.79rem;letter-spacing:0;font-weight:650;margin-top:.18rem}.ink a{color:#ffcfaf}
 
 .scan-steps{margin:0;padding:0 0 0 1.7rem}.scan-steps li{padding:0 0 .8rem .35rem}.scan-steps li::marker{font-weight:800;color:#a43d22}.scan-steps h3{margin-bottom:.35rem}.scan-steps p{margin:.3rem 0 1rem}
+
+.scan-example-wrap{background:#f5eee2}
+.scan-example{padding:3.4rem 0}
+.scan-example>p{max-width:66ch}
+.scan-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4rem;align-items:start}
+.scan-gallery figure{min-width:0;margin:.25rem 0 0}
+.scan-gallery a:has(img){display:block;border-radius:14px}
+.scan-gallery img{width:100%;border:1px solid #e3d7c6;border-radius:14px;box-shadow:0 5px 14px #13382914}
+.scan-gallery figcaption{text-align:left;line-height:1.45;margin-top:.6rem}
+@media(max-width:980px){.scan-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.scan-example{padding:2.5rem 0}.scan-gallery{grid-template-columns:1fr;gap:1.8rem}.scan-gallery figure{width:min(100%,380px)}}
