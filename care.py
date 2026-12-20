@@ -6,7 +6,7 @@ from datetime import date, timedelta
 def migrate(db):
     for table, fields in {
         "reminders": {"repeat": "TEXT DEFAULT 'once'", "snooze": "TEXT", "completed": "TEXT", "anchor_day": "INTEGER"},
-        "medications": {"active": "INTEGER DEFAULT 1", "refill": "TEXT"},
+        "medications": {"active": "INTEGER DEFAULT 1", "refill": "TEXT", "date_alerts": "INTEGER NOT NULL DEFAULT 1"},
     }.items():
         existing = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
         for name, kind in fields.items():
@@ -118,6 +118,8 @@ def project(data, today):
         data["retired"][pet] = [m for m in rows if not m["active"]]
         data["meds"][pet] = [m for m in rows if m["active"]]
         for m in data["meds"][pet]:
+            if not m.get("dateAlerts", True):
+                continue
             for field, label in [("next","dose"), ("refill","refill")]:
                 add(f'{field}-{m["id"]}', pet, m["name"]+" "+label, m[field])
     for v in data["visits"]:

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.3 · December 20, 2026
+
+- Scan itemized vet receipts and review the visit date, clinic, medications and billed tests before saving.
+- Keep a one-time medication in the pet’s history or confirm the label instructions for an ongoing medication. Billed tests are not marked as completed and do not create lab results.
+- Keep the original receipt and see which details you saved when you open it again.
+
 ## v0.2.2 · December 20, 2026
 
 - Upload a PDF or image right after adding a pet in setup, or from Documents any time.

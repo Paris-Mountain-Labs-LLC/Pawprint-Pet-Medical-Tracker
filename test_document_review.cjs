@@ -15,7 +15,7 @@ const lines=[
 ];
 const pages=text=>[{page:1,text}];
 const r=extract(pages(lines.join('\n')));
-assert.deepEqual(r.suggestions.map(x=>x.kind),['vet','weight','medication','appointment','reminder']);
+assert.deepEqual(r.suggestions.map(x=>x.kind),['vet','historicalVisit','weight','medication','appointment','reminder']);
 const by=Object.fromEntries(r.suggestions.map(x=>[x.kind,x.fields]));
 assert.deepEqual(by.weight.weight,{value:22.4,source:{page:1,text:'Weight: 22.4 kg'}});
 assert.equal(by.weight.weightUnit.value,'kg');
@@ -149,7 +149,7 @@ app.serve_forever()
     const choose=text=>page.getByRole('checkbox',{name:text});
     assert.equal(await confirm.isDisabled(),true);
     const choices=await page.getByRole('checkbox',{name:/^Keep /}).all();
-    assert.equal(choices.length,5);
+    assert.equal(choices.length,6);
     for(const choice of choices)assert.equal(await choice.isChecked(),false);
     await choose(/^Keep weight/).check();
     assert.equal(await confirm.isDisabled(),false);
@@ -189,6 +189,7 @@ app.serve_forever()
     await choose(/^Keep vet contact/).check();
     await choose(/^Keep weight/).check();
     await choose(/^Keep medication/).check();
+    await page.getByLabel('History date (required)',{exact:true}).fill('2026-12-17');
     await page.getByLabel('Weight (required)',{exact:true}).fill('21');
     unverifiedWeight=true;
     await confirm.click();
@@ -208,5 +209,5 @@ app.serve_forever()
     await browser?.close(); if(child.exitCode===null && child.signalCode===null){const stopped=once(child,'exit');child.kill();await stopped.catch(()=>{});} rmSync(data,{recursive:true,force:true});
   }
 }
-if (process.argv.includes('--browser'))browserTest().catch(e=>{console.error(e);process.exitCode=1});
+if (require.main===module&&process.argv.includes('--browser'))browserTest().catch(e=>{console.error(e);process.exitCode=1});
 module.exports={pdf};
