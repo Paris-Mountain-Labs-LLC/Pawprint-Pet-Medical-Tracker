@@ -2,3 +2,5 @@
 /* chart */
 .block{padding:4rem 0}.block>p{max-width:70ch}.grid{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem 4rem}.guide{display:inline-block;margin:1rem}.ink{background:#154a41;color:#fffaf0}.ink .tag{color:#ffbe99}blockquote{margin:1rem 0;border-left:3px solid #ffbe99;padding-left:1rem;font-size:1.32rem}figure{margin:2rem auto 3rem;max-width:960px}figure img,.split img{display:block;max-width:100%;border-radius:18px;box-shadow:0 10px 32px #13382920}figcaption{font-size:.92rem;text-align:center;margin-top:1rem}code{overflow-wrap:anywhere}details{padding:.5rem 0}.end .cta{margin-bottom:1.5rem}h1,h2{text-wrap:balance}@media(max-width:740px){.grid{grid-template-columns:1fr;gap:.6rem}.block{padding:2.5rem 0}.hero img{max-width:230px}.guide{margin:.8rem .4rem}nav{flex-wrap:wrap}}
 .brand span{line-height:1.1}.brand small{display:block;font-size:.79rem;letter-spacing:0;font-weight:650;margin-top:.18rem}.ink a{color:#ffcfaf}
+
+.scan-steps{margin:0;padding:0 0 0 1.7rem}.scan-steps li{padding:0 0 .8rem .35rem}.scan-steps li::marker{font-weight:800;color:#a43d22}.scan-steps h3{margin-bottom:.35rem}.scan-steps p{margin:.3rem 0 1rem}

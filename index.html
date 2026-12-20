@@ -1,10 +1,20 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pawprint Pet Medical Tracker | Self-hosted pet health tracker</title><meta name="description" content="A complete, self-hosted medical record for every pet. Track treatments, prepare vet reports and use your records with the AI assistant you choose."><link rel="stylesheet" href="./style.css"></head><body><header><a href="./" class="brand" aria-label="Pawprint home"><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#d85230"/><g fill="white"><circle cx="11" cy="19" r="3"/><circle cx="18" cy="13" r="3.5"/><circle cx="26" cy="13" r="3.5"/><circle cx="33" cy="19" r="3"/><path d="M13 30Q12 26 19 21Q22 18 25 21Q36 30 29 33Q22 30 16 33Q13 33 13 30"/></g></svg><span>Pawprint<small>Pet Medical Tracker</small></span></a><nav><a href="#ai">Using AI</a><a href="#features">Features</a><a href="./privacy/">Privacy policy</a></nav></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pawprint Pet Medical Tracker | Self-hosted pet health tracker</title><meta name="description" content="A complete, self-hosted medical record for every pet. Track treatments, prepare vet reports and preview turning scanned vet documents into entries you review before saving."><link rel="stylesheet" href="./style.css"></head><body><header><a href="./" class="brand" aria-label="Pawprint home"><svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#d85230"/><g fill="white"><circle cx="11" cy="19" r="3"/><circle cx="18" cy="13" r="3.5"/><circle cx="26" cy="13" r="3.5"/><circle cx="33" cy="19" r="3"/><path d="M13 30Q12 26 19 21Q22 18 25 21Q36 30 29 33Q22 30 16 33Q13 33 13 30"/></g></svg><span>Pawprint<small>Pet Medical Tracker</small></span></a><nav><a href="#scan">Scan vet documents</a><a href="#ai">Using AI</a><a href="#features">Features</a><a href="./privacy/">Privacy policy</a></nav></header>
 <main>
 <section class="hero"><div><p class="tag">Self-hosted · Built with AI in mind</p>
 <h1>A complete medical record for every pet.</h1>
 <p>From the first round of shots to the latest blood work, Pawprint brings records from every clinic together in a chart you keep at home.</p>
-<a class="cta" href="#features">Explore the chart</a> <a class="guide" href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker#installation">Install Pawprint</a></div>
+<a class="cta" href="#scan">See how scan review works</a> <a class="guide" href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker#installation">Install Pawprint</a></div>
 <img src="./companions.svg" alt="A dog and cat sitting together"></section>
+<section class="split" id="scan" aria-labelledby="scan-title">
+<div><p class="tag">In development · Document import</p>
+<h2 id="scan-title">Build your pet’s history from vet paperwork.</h2>
+<p>Start with a visit summary, a PDF or a clear photo. Pawprint reads it locally and suggests details you can use in your pet’s chart, such as the clinic, a measured weight or a follow-up.</p>
+<p>The feature is in development and is not included in the current public release.</p></div>
+<ol class="scan-steps">
+<li><h3>Upload the original</h3><p>Add it right after naming a pet in setup, or open <strong>Documents</strong> later.</p></li>
+<li><h3>Check the suggested details</h3><p>Compare them with the source text. Edit what needs fixing and select only what you want to keep.</p></li>
+<li><h3>Save selected</h3><p>Nothing goes into the chart until you confirm. The original stays in <strong>Documents</strong>, even if you keep none of the suggestions.</p></li>
+</ol></section>
 <div class="wash"><section id="features" class="block"><p class="tag">Inside Pawprint</p><h2>What happened at the last visit?</h2>
 <p>Open a pet’s chart to see the exam, the lab work and the vet’s follow-up instructions. Filter by record type to find the reaction you remember from last summer.</p>
 <figure><a href="./records.png"><img src="./records.png" alt="Pip’s Medical records tab with an annual exam, blood panel and allergy to adhesive tape"></a><figcaption>Pip’s sample chart · Select the screenshot to enlarge</figcaption></figure>
