@@ -47,5 +47,5 @@ jobs:
         with:
           name: assistant-review
           path: ${{ runner.temp }}/assistant-review.png
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: error
