@@ -59,7 +59,8 @@
         action, React.createElement(window.Icon, { name: 'chevron', size: 15 })));
   }
 
-  window.U = { fmtDate, daysUntil, relDue, kindOf, MON, clockDay };
+  const petSubtitle = pet => [pet.breed,pet.ageText].filter(Boolean).join(" · ") || pet.species || "Pet profile";
+  window.U = { petSubtitle, fmtDate, daysUntil, relDue, kindOf, MON, clockDay };
   window.Avatar = Avatar;
   window.CardHead = CardHead;
 })();

@@ -356,7 +356,7 @@
       const rows = [];
       const hit = (...values) => values.filter(Boolean).join(' ').toLowerCase().includes(q);
       D.pets.forEach(p => {
-        if (hit(p.name, p.species, p.breed, p.microchip)) rows.push({ icon: 'paw', tone: 'coral', title: p.name, sub: `${p.breed} · ${p.ageText}`, action: () => go('pet', p.id, 'overview') });
+        if (hit(p.name, p.species, p.breed, p.microchip)) rows.push({ icon: 'paw', tone: 'coral', title: p.name, sub: U.petSubtitle(p), action: () => go('pet', p.id, 'overview') });
         (D.records[p.id] || []).forEach(r => {
           if (hit(r.title, r.type, r.by, r.place, r.note, p.name)) rows.push({ icon: 'book', tone: 'blue', title: r.title, sub: `${p.name} · ${U.fmtDate(r.date)} · ${r.type}`, action: () => go('pet', p.id, 'records','record-'+r.id) });
         });
@@ -445,7 +445,7 @@
       <details style={{marginTop:20}}><summary style={{cursor:"pointer"}}>Optional integrations</summary><Integrations refresh={refreshData} /></details>
       {modal && <window.AppModal {...modal} onClose={()=>setModal(null)} onSaved={applyData}/>}</main>;
 
-    const [title, sub] = screen === 'pet' && pet ? [pet.name, pet.breed + ' · ' + pet.ageText] : TITLES[screen] || TITLES.dashboard;
+    const [title, sub] = screen === 'pet' && pet ? [pet.name, U.petSubtitle(pet)] : TITLES[screen] || TITLES.dashboard;
 
     return (
       <div className="app">
@@ -468,7 +468,7 @@
           {D.pets.map(p => (
             <button key={p.id} aria-current={!search.trim()&&screen==='pet'&&petId===p.id?'page':undefined} className={'spet'  + (screen === 'pet' && petId === p.id ? ' on' : '')} onClick={() => go('pet', p.id, 'overview')}>
               <img className="pa" src={p.photo} alt="" />
-              <div style={{ minWidth: 0 }}><b>{p.name}</b><small>{p.breed}</small></div>
+              <div style={{ minWidth: 0 }}><b>{p.name}</b><small>{p.breed || p.species}</small></div>
             </button>
           ))}
           <button className="spet" onClick={() => openModal('pet', null)} style={{ color: 'var(--coral-d)' }}>
@@ -548,9 +548,9 @@
                     <h2>{pet.name}</h2>
                     <div className="pethero-chips">
                       <span className="pill gray">{pet.species}</span>
-                      <span className="pill gray">{pet.breed}</span>
-                      <span className="pill gray">{pet.ageText}</span>
-                      <span className="pill gray">{pet.sex} · {pet.altered}</span>
+                      {pet.breed && <span className="pill gray">{pet.breed}</span>}
+                      {pet.ageText && <span className="pill gray">{pet.ageText}</span>}
+                      {[pet.sex,pet.altered].some(Boolean) && <span className="pill gray">{[pet.sex,pet.altered].filter(Boolean).join(' · ')}</span>}
                     </div>
                   </div>
                   <div className="pethero-actions">
@@ -561,7 +561,7 @@
                   </div>
                 </div>
                 <div className="pethero-stats">
-                  <div><span>Weight</span><b>{pet.weight} {pet.weightUnit}</b></div>
+                  <div><span>Weight</span><b>{Number.isFinite(pet.weight) ? pet.weight + ' ' + pet.weightUnit : 'Not recorded'}</b></div>
                   <div><span>Vaccines</span><b>{(D.vaccines[pet.id] || []).filter(v=>v.status!=="history").length} tracked</b></div>
                   <div><span>Medications</span><b>{(D.meds[pet.id] || []).length} active</b></div>
                   <div><span>Microchip</span><b style={{ fontSize: 13 }}>{pet.microchip ? '•••• ' + String(pet.microchip).slice(-4) : 'Not recorded'}</b></div>

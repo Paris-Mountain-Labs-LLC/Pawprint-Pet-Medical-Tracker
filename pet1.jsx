@@ -8,7 +8,7 @@
     return (
       <div style={{ padding: '11px 0', borderTop: '1px solid var(--line2)', display: 'flex', justifyContent: 'space-between', gap: 14 }}>
         <span style={{ fontSize: '0.8125rem', color: 'var(--muted)', fontWeight: 600 }}>{k}</span>
-        <span style={{ fontSize: '0.84375rem', fontWeight: 700, textAlign: 'right' }}>{v}</span>
+        <span style={{ fontSize: '0.84375rem', fontWeight: 700, textAlign: 'right' }}>{v || 'Not recorded'}</span>
       </div>
     );
   }
@@ -27,7 +27,7 @@
             <window.CardHead title="About" />
             <p style={{ fontSize: '0.90625rem', color: 'var(--ink2)', fontWeight: 500, lineHeight: 1.6 }}>{pet.bio || 'No profile notes yet.'}</p>
             <div style={{ marginTop: 8 }}>
-              <KeyVal k="Sex" v={`${pet.sex} · ${pet.altered}`} />
+              <KeyVal k="Sex" v={[pet.sex,pet.altered].filter(Boolean).join(' · ')} />
               <KeyVal k="Color" v={pet.color} />
               <KeyVal k="Date of birth" v={U.fmtDate(pet.dob, { long: true })} />
               <KeyVal k="Microchip" v={pet.microchip} />
@@ -39,10 +39,10 @@
           <div className="card pad">
             <window.CardHead title="Weight" action="Full history" onAction={() => go('pet', pet.id, 'weight')} />
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginBottom: 4 }}>
-              <span style={{ fontFamily: 'var(--disp)', fontSize: '1.875rem', fontWeight: 700 }}>{pet.weight}<span style={{ fontSize: '0.9375rem', color: 'var(--muted)' }}> {pet.weightUnit}</span></span>
+              {Number.isFinite(pet.weight) ? <span style={{ fontFamily: 'var(--disp)', fontSize: '1.875rem', fontWeight: 700 }}>{pet.weight}<span style={{ fontSize: '0.9375rem', color: 'var(--muted)' }}> {pet.weightUnit}</span></span> : <p className="muted">Not recorded</p>}
               {Number.isFinite(pet.weight) && pet.weightRange?.length === 2 && pet.weightRange.every(Number.isFinite) && pet.weight >= pet.weightRange[0] && pet.weight <= pet.weightRange[1] && <span className="pill sage">Within range</span>}
             </div>
-            {w.length ? <window.MiniSpark data={w} color={pet.accent} w={320} h={56} /> : <p className="muted" style={{ fontSize: '0.84375rem' }}>No weight readings yet.</p>}
+            {w.length ? <window.MiniSpark data={w} color={pet.accent} w={320} h={56} /> : Number.isFinite(pet.weight) && <p className="muted" style={{ fontSize: '0.84375rem' }}>No weight readings yet.</p>}
           </div>
         </div>
 

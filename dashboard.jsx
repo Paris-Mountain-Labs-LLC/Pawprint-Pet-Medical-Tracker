@@ -91,7 +91,8 @@
               <div className="grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                 {D.pets.map(p => {
                   const w = D.weight[p.id] || [];
-                  const last = w.length ? w[w.length - 1].v : p.weight, first = w.length ? w[0].v : p.weight;
+                  const hasTrend = w.length >= 2 && Number.isFinite(w[0].v) && Number.isFinite(w[w.length - 1].v);
+                  const delta = hasTrend ? w[w.length - 1].v - w[0].v : null;
                   const dueCount = reminders.filter(r => r.petId === p.id && r.days <= 0).length;
                   return (
                     <button className="card" key={p.id} onClick={() => go('pet', p.id)}
@@ -100,18 +101,18 @@
                         <window.Avatar pet={p} size={52} ring />
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontFamily: 'var(--disp)', fontSize: '1.1875rem', fontWeight: 700, lineHeight: 1.1 }}>{p.name}</div>
-                          <div style={{ fontSize: '0.78125rem', color: 'var(--muted)', fontWeight: 500 }}>{p.breed} · {p.ageText}</div>
+                          <div style={{ fontSize: '0.78125rem', color: 'var(--muted)', fontWeight: 500 }}>{U.petSubtitle(p)}</div>
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
                         <span className={'pill ' + (dueCount ? 'coral' : 'sage')}>{dueCount ? dueCount + ' due' : 'Nothing due today'}</span>
-                        <span className="pill gray">{p.weight==null?'No weight':p.weight+' '+p.weightUnit}</span>
+                        <span className="pill gray">{Number.isFinite(p.weight)?p.weight+' '+p.weightUnit:'Not recorded'}</span>
                       </div>
                       <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '8px 10px 4px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6875rem', color: 'var(--muted)', fontWeight: 700 }}>
                           <span>WEIGHT HISTORY</span>
-                          <span style={{ color: last >= first ? 'var(--sage-d)' : 'var(--coral-d)' }}>
-                            {last >= first ? '▲' : '▼'} {Math.abs(last - first).toFixed(1)} {p.weightUnit}
+                          <span style={{ color: delta > 0 ? 'var(--sage-d)' : delta < 0 ? 'var(--coral-d)' : 'var(--muted)' }}>
+                            {hasTrend ? (delta===0?'No change':(delta>0?'▲':'▼')+' '+Math.abs(delta).toFixed(1)+' '+p.weightUnit) : w.length===1?'One reading':'No readings'}
                           </span>
                         </div>
                         {w.length ? <window.MiniSpark data={w} color={p.accent} /> : <div style={{ height: 42 }}></div>}

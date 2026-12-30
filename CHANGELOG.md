@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.5 · December 30, 2026
+
+- Make vaccination dates explicit on phones: separate the vaccine name, last-given and next-due dates, and status/actions. Show a clear empty state when no vaccinations are recorded.
+- Keep keyboard focus in the mobile menu when opened and return it to the menu button when closed with Escape.
+- Show missing profile details and weight as not recorded. A single weight reading is not a trend; equal readings show no change.
+- Make select controls easier to use across browser engines, keep report navigation controls readable on small screens, and improve larger-text setup and receipt presentation.
+- The existing charts, documents, assistant settings and Compose data volume remain in place. Back up the household, including uploads, before rebuilding with the same project and volume.
+
+
 ## v0.2.4 · December 20, 2026
 
 - Resume unfinished receipt selections and edits in the same browser, or discard them without changing the original or chart. Verify sensitive confirmations again before saving.

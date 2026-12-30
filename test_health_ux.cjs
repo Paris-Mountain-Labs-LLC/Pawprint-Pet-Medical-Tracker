@@ -1,4 +1,5 @@
-// Regression: the health view must not present unlabeled vaccine dates on phones.
+// Regression: responsive health, keyboard recovery, truthful empty/one-reading
+// profiles and usable native-select/report controls in a fictional household.
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {spawn} = require('node:child_process');
@@ -43,15 +44,25 @@ app.serve_forever()
     const button=name=>page.getByRole('button',{name,exact:true});
     const nav=async name=>{
       if(await button('Open menu').isVisible())await button('Open menu').click();
-      await page.locator('aside').getByRole('button',{name,exact:true}).click();
+      await page.locator('aside').getByRole('button',{name:new RegExp('^'+name+'(?: |$)')}).click();
     };
     await page.goto(origin);
     await page.getByRole('heading',{name:'Add your pet'}).waitFor();
+    const select=page.getByLabel('Species',{exact:true});
+    assert.ok((await select.boundingBox()).height>=44,'first setup select hit region');
+    await select.focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+    await select.selectOption('Dog');
+    assert.equal(await select.inputValue(),'Dog');
     await page.getByLabel('Pet name (required)').fill('Synthetic Maple');
     await button('Save pet').click();
     await page.getByRole('heading',{name:'Add a document'}).waitFor();
     await button('Finish later').click();
     await page.getByRole('heading',{name:'Health Dashboard'}).waitFor();
+    const petCard=page.locator('button.card').filter({hasText:'WEIGHT HISTORY'});
+    assert.match(await petCard.innerText(),/Dog/);
+    assert.match(await petCard.innerText(),/Not recorded/);
+    assert.match(await petCard.innerText(),/No readings/);
+    assert.doesNotMatch(await petCard.innerText(),/▲ 0\.0|▼ 0\.0|null/);
     const menu=button('Open menu');
     await menu.focus();
     await page.keyboard.press('Enter');
@@ -60,6 +71,11 @@ app.serve_forever()
     await page.keyboard.press('Escape');
     await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Open menu'&&document.activeElement.getAttribute('aria-expanded')==='false');
     await nav('Synthetic Maple');
+    assert.equal((await page.locator('.topbar .sub').innerText()).trim(),'Dog');
+    assert.match(await page.locator('.pethero-stats > div').first().innerText(),/Not recorded/);
+    const chips=await page.locator('.pethero-chips .pill').allTextContents();
+    assert.ok(chips.every(c=>c.trim()&&c.trim()!=='·'&&!c.includes('null')));
+    assert.match(await page.locator('.card').filter({has:page.getByRole('heading',{name:'Weight',exact:true})}).innerText(),/Not recorded/);
     await button('Vaccines & meds').click();
     await page.getByText('No vaccinations recorded.',{exact:true}).waitFor();
     await button('Add vaccine').click();
@@ -92,8 +108,47 @@ app.serve_forever()
     const desktop=await row.locator('.vrow-date-label').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().height));
     assert.ok(desktop.every(x=>x<=1),'desktop column headings avoid duplicate visible labels');
     assert.equal((await snapshot()).vaccines['synthetic-maple'].length,1);
+    await button('Weight').click();
+    await page.getByText('No weight readings yet.',{exact:true}).waitFor();
+    async function addReading(value,date){
+      await button('Add reading').click();
+      await dialog.locator('input[name=weight]').fill(String(value));
+      await dialog.locator('input[name=date]').fill(date);
+      assert.ok((await dialog.locator('select[name=weightUnit]').boundingBox()).height>=44,'weight units hit region');
+      await button('Save reading').click();
+      await page.getByRole('status').filter({hasText:'Saved'}).waitFor();
+      await dialog.waitFor({state:'hidden'});
+    }
+    await addReading(22,'2026-09-01');
+    await page.getByText('One reading',{exact:true}).waitFor();
+    assert.doesNotMatch(await page.locator('.weight-summary').innerText(),/No change|since/);
+    await nav('Dashboard');
+    assert.match(await petCard.innerText(),/One reading/);
+    assert.doesNotMatch(await petCard.innerText(),/▲ 0\.0|▼ 0\.0/);
+    await nav('Synthetic Maple'); await button('Weight').click();
+    await addReading(22,'2026-10-01');
+    await page.getByText('No change',{exact:true}).waitFor();
+    assert.match(await page.locator('.weight-summary').innerText(),/No change since/);
+    assert.equal((await snapshot()).weight['synthetic-maple'].length,2);
+    await button('Export vet records').click();
+    await page.getByRole('link',{name:'Download PDF'}).waitFor();
+    const preview=page.locator('.vx-nav');
+    for(const width of [1280,390,320]){
+      await page.setViewportSize({width,height:740});
+      await preview.scrollIntoViewIfNeeded();
+      const layout=await preview.evaluate(e=>({
+        client:e.clientWidth,scroll:e.scrollWidth,
+        select:e.querySelector('select').getBoundingClientRect().height,
+        verbs:[...e.querySelectorAll('button')].map(b=>({text:b.textContent,height:b.getBoundingClientRect().height,wrap:getComputedStyle(b).whiteSpace}))
+      }));
+      assert.ok(layout.scroll-layout.client<=1,'report controls fit at '+width);
+      assert.ok(layout.select>=44,'report select size at '+width);
+      assert.ok(layout.verbs.every(x=>x.height>=44&&x.wrap==='nowrap'),'report verbs not wrapped at '+width);
+    }
+    await button('Close').click();
+
     assert.deepEqual(errors,[]);
-    console.log('PASS: health UX, 390 and 320 px labeled date grouping, desktop headers, navigation keyboard recovery and persistence.');
+    console.log('PASS: health UX, 390 and 320 px labeled date grouping, desktop headers, navigation keyboard recovery, truthful missing/one/equal readings, report controls and persistence.');
   }finally{
     await browser?.close();
     if(child&&child.exitCode===null&&child.signalCode===null){const stopped=once(child,'exit');child.kill();await stopped;}

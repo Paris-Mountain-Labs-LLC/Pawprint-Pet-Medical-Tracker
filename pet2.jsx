@@ -86,8 +86,7 @@
     }
     const range = pet.weightRange?.length === 2 && pet.weightRange.every(Number.isFinite) ? pet.weightRange : null;
     const last = w[w.length - 1].v, first = w[0].v, delta = (last - first);
-    const firstDate = new Date(w[0].date), lastDate = new Date(w[w.length - 1].date);
-    const spanMonths = Math.max(1, Math.round((lastDate - firstDate) / (1000 * 60 * 60 * 24 * 30.44)));
+    const hasTrend = w.length >= 2;
     const min = Math.min(...w.map(d => d.v)), max = Math.max(...w.map(d => d.v));
     const log = [...w].reverse();
     return (
@@ -99,14 +98,14 @@
               <div style={{ fontFamily: 'var(--disp)', fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.15, marginTop: 2 }}>{last}<span style={{ fontSize: '1.0625rem', color: 'var(--muted)' }}> {pet.weightUnit}</span></div>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-              <span className={'pill ' + (delta >= 0 ? 'sage' : 'coral')}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(1)} {pet.weightUnit} / {spanMonths}mo</span>
+              <span className={'pill ' + (!hasTrend || delta===0 ? 'gray' : delta>0 ? 'sage' : 'coral')}>{!hasTrend?'One reading':delta===0?'No change':(delta>0?'▲':'▼')+' '+Math.abs(delta).toFixed(1)+' '+pet.weightUnit}</span>
             </div>
           </div>
           {range && <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.78125rem', color: 'var(--muted)', fontWeight: 600, marginBottom: 14 }}>
             <span style={{ width: 18, height: 0, borderTop: '2px dashed #5E9C7C', display: 'inline-block', opacity: .6 }}></span>
             Healthy range {pet.weightRange[0]}–{pet.weightRange[1]} {pet.weightUnit}
           </div>}
-          <p className="weight-summary">Latest reading on {U.fmtDate(w[w.length-1].date)} · {delta===0?'No change':(delta>0?'Up ':'Down ')+Math.abs(delta).toFixed(2)+' '+pet.weightUnit} since {U.fmtDate(w[0].date)}</p>
+          <p className="weight-summary">Latest reading on {U.fmtDate(w[w.length-1].date)}{hasTrend?' · '+(delta===0?'No change':(delta>0?'Up ':'Down ')+Math.abs(delta).toFixed(2)+' '+pet.weightUnit)+' since '+U.fmtDate(w[0].date):''}</p>
           <window.WeightChart data={w} range={range} color={pet.accent} unit={pet.weightUnit} />
         </div>
 

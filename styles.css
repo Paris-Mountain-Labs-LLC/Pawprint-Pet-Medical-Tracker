@@ -679,3 +679,28 @@ button.cal-cell{min-height:44px;aspect-ratio:auto}
 .document-review-dialog .scan-review { min-width:0; overflow-wrap:anywhere; }
 .document-review-dialog :where(.scan-draft,.scan-choice > span,.scan-fields,.scan-fields .field) { min-width:0; }
 .document-review-dialog :where(.scan-fields .input,.scan-add-manual .input,.scan-review .btn) { min-width:0; max-width:100%; }
+
+
+/* WebKit's native menulist can ignore the min-height specified by .input.
+   Keep the native select semantics and keyboard interaction, size its closed
+   control consistently, and use a color-aware disclosure chevron. */
+select.input,select.input:focus,select.appearance-select,select.appearance-select:focus,
+.vx select,.vx select:focus{
+ -webkit-appearance:none;appearance:none;min-height:44px;padding-inline-end:2rem;
+ background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+ background-position:calc(100% - 16px) 50%,calc(100% - 10px) 50%;
+ background-size:6px 6px;background-repeat:no-repeat
+}
+@media(forced-colors:active){
+ select.input,select.input:focus,select.appearance-select,select.appearance-select:focus,
+ .vx select,.vx select:focus{-webkit-appearance:auto;appearance:auto;background-image:none}
+}
+.scan-review [aria-label="Saved review receipt"] ul{padding-inline-start:1.4em;margin-block:4px 8px}
+@media(max-width:560px){
+ /* Very large text still needs a readable heading in a narrow setup card. */
+ .setup-card h1{font-size:clamp(1rem,calc(1rem + 2vw),2.125rem)}
+}
+/* Let the page picker shrink before the report navigation verbs. */
+.vx-nav .btn{flex:none;white-space:nowrap;overflow-wrap:normal}
+.vx-nav select{flex:1 1 0%;width:auto}
+@media(max-width:800px){.vx-nav select{flex-basis:100%;width:100%}}
