@@ -261,7 +261,18 @@
     },[]);
     function closeMenu(){setNavOpen(false);requestAnimationFrame(()=>menuButton.current?.focus())}
     useEffect(()=>{
-      if(navOpen)menu.current?.querySelector('button')?.focus();
+      if(!navOpen)return;
+      // Focus can be rejected while the previous drawer state is still inert.
+      // Retry once after its entrance animation, without stealing focus from the menu.
+      const focusMenu=()=>{
+        if(menu.current&&!menu.current.contains(document.activeElement))
+          menu.current.querySelector('button')?.focus({preventScroll:true});
+      };
+      const frame=requestAnimationFrame(focusMenu);
+      const retry=setTimeout(focusMenu,300);
+      const escape=e=>{if(e.key==='Escape'){e.preventDefault();closeMenu()}};
+      document.addEventListener('keydown',escape);
+      return ()=>{cancelAnimationFrame(frame);clearTimeout(retry);document.removeEventListener('keydown',escape)};
     },[navOpen]);
     useEffect(()=>{
       if(!notice)return;
@@ -440,7 +451,7 @@
       <div className="app">
         {navOpen && <div className="nav-scrim" onClick={closeMenu}></div>}
         {/* SIDEBAR */}
-        <aside ref={menu} inert={mobile&&!navOpen} aria-label="Main menu" id="navigation" onKeyDown={e=>{if(navOpen&&e.key==='Escape')closeMenu()}} className={'sidebar' + (navOpen ? ' open' : '')}>
+        <aside ref={menu} inert={mobile&&!navOpen} aria-label="Main menu" id="navigation" className={'sidebar' + (navOpen ? ' open' : '')}>
           {mobile&&<button className="btn ghost" onClick={closeMenu}>Close menu</button>}
           <div className="brand">
             <div className="mark"><I name="paw" size={23} color="#fff" /></div>

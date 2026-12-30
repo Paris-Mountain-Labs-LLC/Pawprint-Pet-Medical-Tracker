@@ -52,6 +52,13 @@ app.serve_forever()
     await page.getByRole('heading',{name:'Add a document'}).waitFor();
     await button('Finish later').click();
     await page.getByRole('heading',{name:'Health Dashboard'}).waitFor();
+    const menu=button('Open menu');
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('aside.open').waitFor();
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('aside.open button'),'close menu receives focus');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Open menu'&&document.activeElement.getAttribute('aria-expanded')==='false');
     await nav('Synthetic Maple');
     await button('Vaccines & meds').click();
     await page.getByText('No vaccinations recorded.',{exact:true}).waitFor();
@@ -86,7 +93,7 @@ app.serve_forever()
     assert.ok(desktop.every(x=>x<=1),'desktop column headings avoid duplicate visible labels');
     assert.equal((await snapshot()).vaccines['synthetic-maple'].length,1);
     assert.deepEqual(errors,[]);
-    console.log('PASS: health UX, 390 and 320 px labeled date grouping, desktop headers and persistence.');
+    console.log('PASS: health UX, 390 and 320 px labeled date grouping, desktop headers, navigation keyboard recovery and persistence.');
   }finally{
     await browser?.close();
     if(child&&child.exitCode===null&&child.signalCode===null){const stopped=once(child,'exit');child.kill();await stopped;}
