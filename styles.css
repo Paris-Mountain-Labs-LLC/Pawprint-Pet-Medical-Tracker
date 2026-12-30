@@ -230,6 +230,9 @@ img{display:block;}
 .vhead{font-size:0.6875rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:0 0 10px; border-bottom:1px solid var(--line);}
 .vrow{padding:13px 0; border-bottom:1px solid var(--line2);}
 .vrow:last-child{border-bottom:none;}
+/* Keep row date labels available to assistive technology when desktop headers are visual. */
+.vrow-date-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.vrow-date,.vrow-name{min-width:0;overflow-wrap:anywhere;}
 
 /* ---------- Calendar ---------- */
 .cal{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
@@ -251,7 +254,9 @@ img{display:block;}
   .pethero-body{flex-wrap:wrap;}
   .pethero-actions{width:100%; padding-top:6px;}
   .vhead{display:none;}
-  .vrow{grid-template-columns:1fr 1fr; row-gap:6px;}
+  .vrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr); row-gap:10px;}
+  .vrow-name,.vrow-status{grid-column:1/-1;}
+  .vrow-date-label{position:static; width:auto; height:auto; margin:0 0 3px; overflow:visible; clip:auto; white-space:normal; display:block; font-size:0.75rem; font-weight:700; color:var(--muted);}
 }
 
 @media (max-width:560px){

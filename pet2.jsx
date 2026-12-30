@@ -15,20 +15,20 @@
         <div className="card pad">
           <window.CardHead title="Vaccinations" action="Add vaccine" onAction={() => openModal('vaccine')} />
           <div className="vtable">
-            <div className="vhead">
+            <div className="vhead" aria-hidden="true">
               <span>Vaccine</span><span>Last given</span><span>Next due</span><span>Status</span>
             </div>
             {vax.map((v, i) => {
               const [tone, label] = statusPill(v.status);
               return (
                 <div className="vrow" key={i}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                  <span className="vrow-name" style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
                     <span className="itile amber" style={{ width: 34, height: 34 }}><I name="syringe" size={16} /></span>
                     <span><b style={{ fontWeight: 700, fontSize: '0.875rem' }}>{v.name}</b><br /><small style={{ color: 'var(--muted)', fontSize: '0.75rem' }}>{v.type} · {v.by}</small></span>
                   </span>
-                  <span className="muted tnum" style={{ fontSize: '0.8125rem', fontWeight: 600 }}>{U.fmtDate(v.given)}</span>
-                  <span className="tnum" style={{ fontSize: '0.8125rem', fontWeight: 700 }}>{U.fmtDate(v.due)}</span>
-                  <span style={{ display: 'flex', gap: 7, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span className="vrow-date muted tnum" style={{ fontSize: '0.8125rem', fontWeight: 600 }}><span className="vrow-date-label">Last given: </span>{U.fmtDate(v.given)}</span>
+                  <span className="vrow-date tnum" style={{ fontSize: '0.8125rem', fontWeight: 700 }}><span className="vrow-date-label">Next due: </span>{U.fmtDate(v.due)}</span>
+                  <span className="vrow-status" style={{ display: 'flex', gap: 7, alignItems: 'center', flexWrap: 'wrap' }}>
                     <span className={'pill ' + tone}>{label}</span>
                     <button className="iconbtn" type="button" title="Edit vaccine" onClick={() => openModal('vaccine', { ...v, petId: pet.id })} style={{ width: 30, height: 30 }}><I name="edit" size={13} /></button>
                     <button className="iconbtn" type="button" title="Delete vaccine" onClick={() => removeItem(`/api/vaccines/${v.id}`, `Delete "${v.name}"?`)} style={{ width: 30, height: 30 }}><I name="x" size={13} /></button>
@@ -36,6 +36,7 @@
                 </div>
               );
             })}
+            {!vax.length && <p className="muted" style={{ fontSize: '0.875rem', marginTop: 12 }}>No vaccinations recorded.</p>}
           </div>
         </div>
 
