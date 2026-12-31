@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fffbf5">
   <title>Pawprint Pet Medical Tracker | Your pet's complete medical record</title>
-  <meta name="description" content="Keep a complete medical record for every pet, including vet visits, vaccination dates, medications, allergies and original documents. Pawprint runs on your own computer.">
+  <meta name="description" content="Keep a complete medical record for every pet, including vet visits, vaccination dates, medications, allergies and original documents. Keep your pet’s records on your own device.">
   <link rel="stylesheet" href="./home.css">
   <link rel="icon" type="image/svg+xml" href="./pawprint-icon.svg">
 </head>
@@ -37,6 +37,7 @@
           <a href="#get-started" class="button primary">Get Pawprint <span aria-hidden="true">→</span></a>
           <a href="#features" class="button secondary">Explore pet records</a>
         </div>
+        <p class="availability-note"><strong>Available now:</strong> Docker. Android is in private beta. <a href="#platform-availability">See platform availability.</a></p>
         <div class="press">
           <span class="press-label">Featured on</span>
           <a class="press-link" href="https://peekwire.com/article/building-a-self-hosted-pet-health-tracker-lessons-from-pawprint">Peekwire <span aria-hidden="true">↗</span></a>
@@ -45,12 +46,12 @@
       </div>
       <figure class="hero-visual">
         <div class="product-frame">
-          <div class="frame-bar"><span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Medical records</span><span class="frame-demo">Sample chart</span></div>
-          <a class="screenshot-link" href="./records.png" aria-label="Enlarge the sample medical chart">
-            <img src="./records.png" alt="Pip’s Pawprint record: an annual exam, blood panel, and allergy to adhesive tape, all in date order." width="2500" height="1844" fetchpriority="high">
+          <div class="frame-bar"><span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Medical records</span><span class="frame-demo">Pip’s chart</span></div>
+          <a class="screenshot-link" href="./records.png" aria-label="Enlarge Pip’s medical chart">
+            <img src="./records.png" alt="Pip’s Pawprint record: an annual wellness exam and blood panel, with the original receipt linked." width="2064" height="1800" fetchpriority="high">
           </a>
         </div>
-        <figcaption><span>A real Pawprint screen with fictional records.</span> <a href="./records.png">View full size <span aria-hidden="true">↗</span></a></figcaption>
+        <figcaption><span>Pip’s care history in Pawprint.</span> <a href="./records.png">View full size <span aria-hidden="true">↗</span></a></figcaption>
       </figure>
     </section>
 
@@ -58,7 +59,7 @@
       <div class="container benefit-row">
         <div><strong>Every pet</strong><span>Separate medical histories</span></div>
         <div><strong>Every visit</strong><span>Notes and original documents</span></div>
-        <div><strong>Your computer</strong><span>Records stay with your household</span></div>
+        <div><strong>Your device</strong><span>Records stay with your household</span></div>
       </div>
     </section>
 
@@ -92,12 +93,12 @@
         </ol>
         <div class="demo-panel" id="scan-example" aria-labelledby="scan-example-title">
           <div class="demo-heading"><div><p class="eyebrow">See it in Pawprint</p><h3 id="scan-example-title">From receipt to saved visit</h3></div><a href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/blob/main/DOCUMENT_REVIEW.md">Read the document review guide <span aria-hidden="true">↗</span></a></div>
-          <p class="demo-note">Fictional receipt and Android preview screens. Document review is also available in the self-hosted edition. Select an image to enlarge it.</p>
+          <p class="demo-note">Follow Pip’s clinic receipt into the medical chart in this illustrative walkthrough of Pawprint’s self-hosted edition. Select any image to enlarge it.</p>
           <div class="scan-gallery">
-            <figure><a href="./demo/sample-vet-receipt.pdf" aria-label="Open sample vet receipt PDF"><img loading="lazy" src="./demo/sample-vet-receipt.png" alt="Fictional vet receipt with itemized charges" width="696" height="900"></a><figcaption><strong>Sample receipt</strong><span>Open the original PDF</span></figcaption></figure>
-            <figure><a href="./demo/receipt-review.png" aria-label="Enlarge the document review screen"><img loading="lazy" src="./demo/receipt-review.png" alt="Choose suggestions screen with unchecked clinic and visit suggestions" width="1080" height="2400"></a><figcaption><strong>Review suggestions</strong><span>Choose details to keep</span></figcaption></figure>
-            <figure><a href="./demo/receipt-line-items.png" aria-label="Enlarge the line item review screen"><img loading="lazy" src="./demo/receipt-line-items.png" alt="Completed visit draft with medication and a blood panel selected" width="1080" height="2400"></a><figcaption><strong>Check the details</strong><span>Confirm how each item is recorded</span></figcaption></figure>
-            <figure><a href="./demo/receipt-saved.png" aria-label="Enlarge the document processed screen"><img loading="lazy" src="./demo/receipt-saved.png" alt="Document processed screen listing saved visit details and original document" width="1080" height="2400"></a><figcaption><strong>Saved to the chart</strong><span>See what was saved</span></figcaption></figure>
+            <figure><a href="./demo/visit-receipt.pdf" aria-label="Open the Harbor Pine veterinary receipt PDF"><img loading="lazy" src="./demo/visit-receipt.png" alt="Harbor Pine veterinary receipt with Pip’s visit charges and blood panel" width="928" height="1200"></a><figcaption><strong>Clinic receipt</strong><span>Open the original PDF</span></figcaption></figure>
+            <figure><a href="./demo/visit-suggestions.png" aria-label="Enlarge the document review screen"><img loading="lazy" src="./demo/visit-suggestions.png" alt="Pawprint document review with clinic, completed visit and medication suggestions awaiting selection" width="780" height="1688"></a><figcaption><strong>Review suggestions</strong><span>Choose details to keep</span></figcaption></figure>
+            <figure><a href="./demo/visit-details.png" aria-label="Enlarge the line item review screen"><img loading="lazy" src="./demo/visit-details.png" alt="Editable completed visit with title, date, clinic and reason for visit" width="780" height="1688"></a><figcaption><strong>Check the details</strong><span>Confirm how each item is recorded</span></figcaption></figure>
+            <figure><a href="./demo/visit-saved.png" aria-label="Enlarge the document processed screen"><img loading="lazy" src="./demo/visit-saved.png" alt="Review confirmation showing three verified entries: clinic contact, completed visit and blood panel" width="780" height="1688"></a><figcaption><strong>Saved to the chart</strong><span>See what was saved</span></figcaption></figure>
           </div>
         </div>
       </div>
@@ -105,7 +106,7 @@
 
     <section class="container section split" id="care" aria-labelledby="care-title">
       <div class="split-copy"><p class="eyebrow">Day-to-day care</p><h2 id="care-title">Keep up with care between vet visits.</h2><p>Check medication history before the next dose. Log the dose when you give it, set the next due date and track when to refill.</p><div class="inline-note"><h3>Upcoming care</h3><p>Set a reminder to book a recheck, then add a confirmed appointment to your household schedule. See upcoming boosters and overdue care for all your pets.</p></div></div>
-      <figure class="support-visual"><a href="./medications.png" class="screenshot-link"><img loading="lazy" src="./medications.png" alt="Pip’s vaccine dates and medication card with Log dose and Refill controls" width="2500" height="2232"></a><figcaption>Sample medication and vaccination records · <a href="./medications.png">View full size</a></figcaption></figure>
+      <figure class="support-visual"><a href="./medications.png" class="screenshot-link"><img loading="lazy" src="./medications.png" alt="Pip’s vaccine dates and medication card with Log dose and Refill controls" width="2384" height="3200"></a><figcaption>Pip’s medication and vaccination records · <a href="./medications.png">View full size</a></figcaption></figure>
     </section>
 
     <section class="report-band" id="reports" aria-labelledby="reports-title">
@@ -125,26 +126,26 @@
           <div class="split-copy"><p class="eyebrow">Optional AI access</p><h2 id="ai-title">Use your preferred AI assistant with Pawprint.</h2><p>With an authorized connection, compatible assistants can look up vaccine dates, check medication history and record updates such as a visit, weight or confirmed dose.</p><p>Give each assistant its own key. Start with read-only access, review every change, or let a trusted assistant save updates automatically.</p><a class="button inverse" href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/blob/main/MCP.md">Connect an assistant <span aria-hidden="true">↗</span></a></div>
           <div class="prompt-panel"><p class="eyebrow">Example requests</p><blockquote>Which of Pip’s vaccines are due in the next 90 days?</blockquote><blockquote>Record Miso’s weight today as 11.2 pounds.</blockquote><blockquote>Add Pip’s checkup next Friday at 2 PM to my schedule.</blockquote></div>
         </div>
-        <div class="split ai-review"><figure class="support-visual"><a class="screenshot-link" href="./assistant-review.png"><img loading="lazy" src="./assistant-review.png" alt="Pawprint review queue with Approve and Reject buttons for a sample record" width="1010" height="900"></a><figcaption>Review a proposed update before it reaches the chart.</figcaption></figure><div class="split-copy"><h3>Review proposed changes</h3><p>Check the pet, date and details in the review queue. Approve or reject the entry. Change history shows who submitted it and allows you to undo an unchanged entry.</p><p>Use a compatible local assistant such as Claude or Codex. Hosted assistants such as ChatGPT or Gemini require a separately managed secure gateway. Your AI provider may receive information you choose to share. <a href="./privacy/#ai">See how AI access handles data.</a></p></div></div>
+        <div class="split ai-review"><figure class="support-visual"><a class="screenshot-link" href="./assistant-review.png"><img loading="lazy" src="./assistant-review.png" alt="Pawprint review queue with Approve and Reject buttons for a proposed weight reading" width="2020" height="1748"></a><figcaption>Review a proposed update before it reaches the chart.</figcaption></figure><div class="split-copy"><h3>Review proposed changes</h3><p>Check the pet, date and details in the review queue. Approve or reject the entry. Change history shows who submitted it and allows you to undo an unchanged entry.</p><p>Use a compatible local assistant such as Claude or Codex. Hosted assistants such as ChatGPT or Gemini require a separately managed secure gateway. Your AI provider may receive information you choose to share. <a href="./privacy/#ai">See how AI access handles data.</a></p></div></div>
       </div>
     </section>
 
     <section class="container section" id="get-started" aria-labelledby="get-started-title">
       <div class="start-panel">
-        <div><p class="eyebrow">Get started</p><h2 id="get-started-title">Keep your pet's records at home.</h2><p>Pawprint's open-source edition runs on your own computer with Docker. You don't need to create an online account to use it.</p><div class="actions"><a class="button primary" href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker#installation">Installation guide <span aria-hidden="true">→</span></a><a class="button secondary" href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker">View on GitHub <span aria-hidden="true">↗</span></a></div></div>
+        <div><p class="eyebrow">Get started</p><h2 id="get-started-title">Keep your pet's records at home.</h2><p>The open-source, self-hosted edition runs with Docker on your host computer. You don't need to create an online account to use it.</p><div class="actions"><a class="button primary" href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker#installation">Installation guide <span aria-hidden="true">→</span></a><a class="button secondary" href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker">View on GitHub <span aria-hidden="true">↗</span></a></div><div id="platform-availability" class="platform-availability"><h3>Platform availability</h3><ul><li><strong>Docker:</strong> Available now. Follow the installation guide above.</li><li><strong>Android:</strong> Private Google Play beta, by invitation only. A public store release has not been announced.</li><li><strong>iOS, Mac and Windows:</strong> Public store release availability has not been announced.</li></ul><p>Need help? <a href="mailto:support@parismountainlabs.com">support@parismountainlabs.com</a></p></div></div>
         <img class="companions" src="./companions.svg" alt="" aria-hidden="true" width="360" height="310" loading="lazy">
       </div>
       <div class="faq">
         <h3>Common questions</h3>
         <details><summary>Where do I find my password?</summary><div><p>On first startup, Pawprint saves a password in its Docker data volume. In the Pawprint folder, run the command below, using the same project name you used for installation. Sign in as <strong>owner</strong> with the password it prints.</p><code>docker compose -p pawprint-test exec pawprint cat /data/login-password</code></div></details>
         <details><summary>Can I use my calendar or home dashboard?</summary><div><p>Optional Google Calendar sync puts upcoming care on a dedicated calendar. Home Assistant can display overdue care and what’s due in the next 30 days. Both start off.</p></div></details>
-        <details><summary>Where are the records stored?</summary><div><p>Your records and original documents are stored in a Docker volume on your host computer. Keep backups somewhere private. Read the <a href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker#backup-and-restore">backup and restore instructions</a> before upgrading, or review the <a href="./privacy/">privacy policy</a>.</p></div></details>
+        <details><summary>Where are the records stored?</summary><div><p>In the self-hosted edition, your records and original documents are stored in a Docker volume on your host computer. Keep backups somewhere private. Read the <a href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker#backup-and-restore">backup and restore instructions</a> before upgrading, or review the <a href="./privacy/">privacy policy</a>.</p></div></details>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner"><div class="footer-brand"><img src="./pawprint-icon.svg" width="36" height="36" alt=""><div><strong>Pawprint</strong><span>Pet Medical Tracker</span></div></div><nav aria-label="Footer"><a href="#features">Pet records</a><a href="#get-started">Install</a><a href="./privacy/">Privacy policy</a><a href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases/tag/v0.2.4">Release v0.2.4</a></nav></div>
+    <div class="container footer-inner"><div class="footer-brand"><img src="./pawprint-icon.svg" width="36" height="36" alt=""><div><strong>Pawprint</strong><span>Pet Medical Tracker</span></div></div><nav aria-label="Footer"><a href="#features">Pet records</a><a href="#get-started">Install</a><a href="./privacy/">Privacy policy</a><a href="mailto:support@parismountainlabs.com">Support</a><a href="https://github.com/Paris-Mountain-Labs-LLC/Pawprint-Pet-Medical-Tracker/releases/tag/v0.2.5">Release v0.2.5</a></nav></div>
   </footer>
 </body>
 </html>
